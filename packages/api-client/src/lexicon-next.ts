@@ -42,7 +42,7 @@ import type {
   NextViewQuery,
   SaveNextDraft
 } from "@tsz/types";
-import type { HttpClient } from "./http";
+import { HttpError, type HttpClient } from "./http";
 import { ClientResponseError } from "./client-response-error";
 import { validateRuntimeSchema } from "./runtime-schema";
 
@@ -108,6 +108,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       "x-tsz-next-sentence-details": "v1",
       "x-tsz-next-sentence-drafts": "v1",
       "x-tsz-next-equivalents": "v1",
+      "x-tsz-next-equivalent-suggestions": "v1",
       "x-tsz-next-sense-metadata": "v1",
       "x-tsz-next-grammar": "v1",
       "x-tsz-next-grammar-audio": "v1",
@@ -142,30 +143,57 @@ export function createLexiconNextEndpoints(http: HttpClient) {
     headers: {
       "x-tsz-next-grammar-sub-pos": "v1",
       "x-tsz-next-relation-targets": "v1",
+      "x-tsz-next-equivalent-suggestions": "v1",
       "x-tsz-next-section-candidates": "v1"
+    }
+  };
+  const postGeneration = async (
+    path: string,
+    input: NextAgentInput,
+    signal?: AbortSignal
+  ) => {
+    const options = { ...generationOptions, signal };
+    try {
+      return await http.post<unknown>(path, input, options);
+    } catch (error) {
+      if (
+        !(error instanceof HttpError) ||
+        error.status !== 422 ||
+        error.code !== "invalid_request_body" ||
+        !input.senses.some((sense) => sense.equivalent_words !== undefined)
+      )
+        throw error;
+      const capabilities = decodeNextCapabilities(
+        await http.get<unknown>(`${root}/capabilities`, {
+          ...editorOptions,
+          signal
+        })
+      );
+      if (capabilities.equivalent_suggestions) throw error;
+      return http.post<unknown>(
+        path,
+        {
+          ...input,
+          senses: input.senses.map(({ pos, gloss }) => ({ pos, gloss }))
+        },
+        options
+      );
     }
   };
   return {
     generate: (id: string, input: NextAgentInput, signal?: AbortSignal) =>
-      http
-        .post<unknown>(`${entry(id)}/generation`, input, {
-          ...generationOptions,
-          signal
-        })
-        .then((value) => decode<NextAgentResult>("NextAgentResult", value)),
+      postGeneration(`${entry(id)}/generation`, input, signal).then((value) =>
+        decode<NextAgentResult>("NextAgentResult", value)
+      ),
     generationCandidates: (
       id: string,
       input: NextAgentInput,
       signal?: AbortSignal
     ) =>
-      http
-        .post<unknown>(`${entry(id)}/generation/candidates`, input, {
-          ...generationOptions,
-          signal
-        })
-        .then((value) =>
+      postGeneration(`${entry(id)}/generation/candidates`, input, signal).then(
+        (value) =>
           decode<NextGenerationCandidates>("NextGenerationCandidates", value)
-        ),
+      ),
     assessment: (id: string) =>
       http
         .get<unknown>(`${entry(id)}/assessment`)

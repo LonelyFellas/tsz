@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/lexicon-next-inbound-references/docs/openapi.json",
-  "_source_sha256": "17a69b09c8ce1359c44883a973109b338e6963ff0d3989346ed714e62c934c88",
+  "_source": "../../../../backend/lexicon-equivalent-ai-metadata/docs/openapi.json",
+  "_source_sha256": "0a4843d9c2985c2708c9d1c048bedede8ca482891fce4e0b8375483efef67eab",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -3632,7 +3632,33 @@
       "required": ["sense", "word"],
       "properties": {
         "sense": { "type": "integer", "minimum": 0 },
+        "suggestion": { "$ref": "#/$defs/NextAgentEquivalentSuggestion" },
         "word": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "NextAgentEquivalentOption": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "name": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "NextAgentEquivalentSuggestion": {
+      "type": "object",
+      "required": ["registers", "domains"],
+      "properties": {
+        "commonness": { "type": "number", "maximum": 99.9, "minimum": 0.1 },
+        "domains": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextAgentEquivalentOption" }
+        },
+        "registers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextAgentEquivalentOption" }
+        }
       },
       "additionalProperties": false
     },
@@ -3838,6 +3864,11 @@
       "type": "object",
       "required": ["pos", "gloss"],
       "properties": {
+        "equivalent_words": {
+          "type": "array",
+          "items": { "type": "string" },
+          "maxItems": 24
+        },
         "gloss": { "type": "string" },
         "pos": { "type": "string" }
       },
@@ -3924,6 +3955,7 @@
         "dialect_pairs": { "type": ["boolean", "null"] },
         "dictionary_refresh": { "type": "boolean" },
         "equivalent_metadata": { "type": "boolean" },
+        "equivalent_suggestions": { "type": "boolean" },
         "form_editor": { "type": "boolean" },
         "form_question_eligibility": { "type": ["boolean", "null"] },
         "generation": { "type": "boolean" },

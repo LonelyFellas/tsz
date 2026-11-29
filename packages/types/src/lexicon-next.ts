@@ -246,6 +246,7 @@ export interface NextCapabilities {
   definition_details?: boolean;
   sentences?: boolean;
   equivalent_metadata?: boolean;
+  equivalent_suggestions?: boolean;
   sense_metadata?: boolean;
   grammar_audio?: boolean;
   grammar_form_links?: boolean;
