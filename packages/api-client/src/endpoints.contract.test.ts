@@ -856,7 +856,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "d7983d39d0b4357159026605a478d131e61b655035b555d9d79faf435c571845"
+      "17a69b09c8ce1359c44883a973109b338e6963ff0d3989346ed714e62c934c88"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1210,6 +1210,10 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ...dialectPairsHeader,
       name: "X-TSZ-Wordlist-Source"
     };
+    const testRunHeader = {
+      ...dialectPairsHeader,
+      name: "X-TSZ-Test-Run"
+    };
     expect(snapshot.operationHeaders).toEqual({
       "get /wordlists/suggestions": [wordlistSourceHeader],
       "post /wordlists/import-matches": [wordlistSourceHeader],
@@ -1238,7 +1242,8 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ],
       "post /admin/lexicon-next/entries/{id}/publications": [
         componentUsagesHeader,
-        formQuestionsHeader
+        formQuestionsHeader,
+        testRunHeader
       ],
       ...Object.fromEntries(
         [
@@ -1334,7 +1339,8 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
               in: "header",
               required: false,
               schema: { type: ["string", "null"] }
-            }
+            },
+            ...(operation.startsWith("get ") ? [] : [testRunHeader])
           ]
         ])
       ),
@@ -1370,16 +1376,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
               required: false,
               schema: { type: ["string", "null"] }
             },
-            ...(operation === "post /admin/lexicon-next/entries"
-              ? [
-                  {
-                    name: "X-TSZ-Test-Run",
-                    in: "header",
-                    required: false,
-                    schema: { type: ["string", "null"] }
-                  }
-                ]
-              : [])
+            ...(operation.startsWith("get ") ? [] : [testRunHeader])
           ]
         ])
       ),
@@ -1541,6 +1538,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           }))
         ])
       ),
+      "post /admin/speech/previews/ssml": [testRunHeader],
       ...Object.fromEntries(
         [
           "post /admin/speech/previews",

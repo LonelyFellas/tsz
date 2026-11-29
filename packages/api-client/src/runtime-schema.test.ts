@@ -40,6 +40,7 @@ const ROOTS = [
   "PaginatedResponse_LexiconTaxonomy",
   "NextWorkspaceEntry",
   "NextWorkspaceList",
+  "NextInboundReferences",
   "NextWorkspaceStats",
   "NextWorkspaceCreator",
   "NextListCommand",

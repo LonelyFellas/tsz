@@ -1,13 +1,14 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/restore-phrase-component-words/docs/openapi.json",
-  "_source_sha256": "d7983d39d0b4357159026605a478d131e61b655035b555d9d79faf435c571845",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/lexicon-next-inbound-references/docs/openapi.json",
+  "_source_sha256": "17a69b09c8ce1359c44883a973109b338e6963ff0d3989346ed714e62c934c88",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
     "PaginatedResponse_LexiconTaxonomy",
     "NextWorkspaceEntry",
     "NextWorkspaceList",
+    "NextInboundReferences",
     "NextWorkspaceStats",
     "NextWorkspaceCreator",
     "NextListCommand",
@@ -4477,6 +4478,67 @@
         "id": { "type": "string", "format": "uuid" },
         "locale": { "type": "string" },
         "voice_profile": { "$ref": "#/$defs/VoiceProfileV3" }
+      },
+      "additionalProperties": false
+    },
+    "NextInboundReference": {
+      "type": "object",
+      "required": [
+        "kind",
+        "source_id",
+        "source_node_id",
+        "link_id",
+        "source_archived",
+        "source_segments",
+        "in_draft",
+        "in_publication"
+      ],
+      "properties": {
+        "in_draft": { "type": "boolean" },
+        "in_publication": { "type": "boolean" },
+        "kind": { "$ref": "#/$defs/NextInboundReferenceKind" },
+        "link_id": { "type": "string", "format": "uuid" },
+        "relation_type": { "type": "string" },
+        "source_archived": { "type": "boolean" },
+        "source_id": { "type": "string", "format": "uuid" },
+        "source_medium_locale": { "type": "string" },
+        "source_name": { "type": "string" },
+        "source_node_id": { "type": "string", "format": "uuid" },
+        "source_segments": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/SentenceSourceRangeV1" }
+        },
+        "source_text": { "type": "string" },
+        "target_form_id": { "type": "string", "format": "uuid" },
+        "target_form_label": { "type": "string" },
+        "target_publication_id": { "type": "string", "format": "uuid" },
+        "target_sense_id": { "type": "string", "format": "uuid" },
+        "target_sense_label": { "type": "string" },
+        "target_variant_id": { "type": "string", "format": "uuid" }
+      },
+      "additionalProperties": false
+    },
+    "NextInboundReferenceKind": {
+      "type": "string",
+      "enum": [
+        "sentence",
+        "grammar_form",
+        "relation",
+        "phrase_component",
+        "dialect_pair"
+      ]
+    },
+    "NextInboundReferences": {
+      "type": "object",
+      "required": ["entry_id", "sentence_references_visible", "total", "items"],
+      "properties": {
+        "entry_id": { "type": "string", "format": "uuid" },
+        "items": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NextInboundReference" }
+        },
+        "sentence_references_visible": { "type": "boolean" },
+        "total": { "type": "integer" }
       },
       "additionalProperties": false
     },
