@@ -15,6 +15,7 @@ export type NextAgentSection =
 export interface NextAgentSenseContext {
   pos: string;
   gloss: string;
+  equivalent_words?: string[];
 }
 
 export interface NextAgentInput {
@@ -54,9 +55,21 @@ export interface NextAgentDefinition {
   explanation: string;
 }
 
+export interface NextAgentEquivalentOption {
+  id: string;
+  name: string;
+}
+
+export interface NextAgentEquivalentSuggestion {
+  commonness?: number;
+  registers: NextAgentEquivalentOption[];
+  domains: NextAgentEquivalentOption[];
+}
+
 export interface NextAgentEquivalent {
   sense: number;
   word: string;
+  suggestion?: NextAgentEquivalentSuggestion;
 }
 
 export interface NextAgentRelation {

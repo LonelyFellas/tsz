@@ -141,6 +141,89 @@ describe("lexicon-next authoritative wire contract", () => {
     ).rejects.toThrow("词典参考响应不符合接口契约");
   });
 
+  it.each(["generate", "generationCandidates"] as const)(
+    "%s 在 API 回退后重新协商并移除旧版无法识别的译词输入",
+    async (operation) => {
+      const input: NextAgentInput = {
+        run_id: uuid(11),
+        base_revision: 2,
+        snapshot_id: "a".repeat(64),
+        headword: "centre",
+        target: "en-GB",
+        sections: ["equivalents"],
+        existing_pos: ["noun"],
+        examples: [],
+        senses: [{ pos: "noun", gloss: "中心", equivalent_words: ["中心"] }]
+      };
+      const result: NextAgentResult = {
+        run_id: input.run_id,
+        snapshot_id: input.snapshot_id,
+        base_revision: input.base_revision,
+        done: true,
+        requires_human_review: true,
+        steps: [{ section: "equivalents", state: "completed", error: "" }],
+        sources: [],
+        proposals: {
+          forms: [],
+          senses: [],
+          groups: [],
+          grammar: [],
+          definitions: [],
+          relations: [],
+          dialect: [],
+          examples: [],
+          translations: [],
+          equivalents: [{ sense: 0, word: "中心" }]
+        }
+      };
+      const response = operation === "generate" ? result : { candidate: null };
+      const capabilities = {
+        schema_version: 1,
+        language_rules_version: "lexicon-next-en-zh-1",
+        languages: [],
+        manual_drafts: true,
+        generation: true,
+        publishing: true
+      };
+      const rejected = () =>
+        Response.json(
+          {
+            type: "about:blank",
+            title: "Invalid request body",
+            status: 422,
+            code: "invalid_request_body"
+          },
+          { status: 422 }
+        );
+      const { api, fetch } = client(response);
+      fetch
+        .mockResolvedValueOnce(rejected())
+        .mockResolvedValueOnce(Response.json(capabilities));
+      await expect(api[operation](entry.id, input)).resolves.toEqual(response);
+      expect(fetch).toHaveBeenCalledTimes(3);
+      expect(String(fetch.mock.calls[1]![0])).toMatch(/\/capabilities$/);
+      expect(JSON.parse(fetch.mock.calls[2]![1].body)).toEqual({
+        ...input,
+        senses: [{ pos: "noun", gloss: "中心" }]
+      });
+      expect(fetch.mock.calls[2]![0]).toBe(fetch.mock.calls[0]![0]);
+
+      fetch
+        .mockClear()
+        .mockResolvedValueOnce(rejected())
+        .mockResolvedValueOnce(
+          Response.json({
+            ...capabilities,
+            equivalent_suggestions: true
+          })
+        );
+      await expect(api[operation](entry.id, input)).rejects.toMatchObject({
+        code: "invalid_request_body"
+      });
+      expect(fetch).toHaveBeenCalledTimes(2);
+    }
+  );
+
   it.each([undefined, "V-I"])(
     "生成和回读均接受可选的细分词性推荐 %s",
     async (subPos) => {

@@ -856,7 +856,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "17a69b09c8ce1359c44883a973109b338e6963ff0d3989346ed714e62c934c88"
+      "0a4843d9c2985c2708c9d1c048bedede8ca482891fce4e0b8375483efef67eab"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1202,6 +1202,10 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       required: false,
       schema: { type: ["string", "null"] }
     };
+    const equivalentSuggestionsHeader = {
+      ...grammarSubPosHeader,
+      name: "x-tsz-next-equivalent-suggestions"
+    };
     const relationTargetsHeader = {
       ...grammarSubPosHeader,
       name: "x-tsz-next-relation-targets"
@@ -1218,11 +1222,13 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       "get /wordlists/suggestions": [wordlistSourceHeader],
       "post /wordlists/import-matches": [wordlistSourceHeader],
       "post /admin/lexicon-next/entries/{id}/generation": [
+        equivalentSuggestionsHeader,
         grammarSubPosHeader,
         relationTargetsHeader,
         sectionCandidatesHeader
       ],
       "post /admin/lexicon-next/entries/{id}/generation/candidates": [
+        equivalentSuggestionsHeader,
         grammarSubPosHeader,
         relationTargetsHeader,
         sectionCandidatesHeader
@@ -1418,6 +1424,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           required: false,
           schema: { type: ["string", "null"] }
         },
+        equivalentSuggestionsHeader,
         formQuestionsHeader,
         {
           name: "x-tsz-next-generation",

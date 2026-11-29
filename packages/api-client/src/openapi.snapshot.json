@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/lexicon-next-inbound-references/docs/openapi.json",
-  "_generatedAt": "2026-11-29T01:01:25.846Z",
+  "_source": "../../../../backend/lexicon-equivalent-ai-metadata/docs/openapi.json",
+  "_generatedAt": "2026-11-29T02:40:45.210Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -362,6 +362,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-equivalent-suggestions",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-form-questions",
         "in": "header",
         "required": false,
@@ -558,6 +564,12 @@
     ],
     "post /admin/lexicon-next/entries/{id}/generation": [
       {
+        "name": "x-tsz-next-equivalent-suggestions",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-grammar-sub-pos",
         "in": "header",
         "required": false,
@@ -577,6 +589,12 @@
       }
     ],
     "post /admin/lexicon-next/entries/{id}/generation/candidates": [
+      {
+        "name": "x-tsz-next-equivalent-suggestions",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
       {
         "name": "x-tsz-next-grammar-sub-pos",
         "in": "header",
@@ -9614,6 +9632,11 @@
       "type": "object",
       "required": ["pos", "gloss"],
       "properties": {
+        "equivalent_words": {
+          "type": "array",
+          "items": { "type": "string" },
+          "maxItems": 24
+        },
         "gloss": { "type": "string" },
         "pos": { "type": "string" }
       },
