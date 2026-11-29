@@ -69,6 +69,7 @@ const RUNTIME_SCHEMA_ROOTS = [
   "PaginatedResponse_LexiconTaxonomy",
   "NextWorkspaceEntry",
   "NextWorkspaceList",
+  "NextInboundReferences",
   "NextWorkspaceStats",
   "NextWorkspaceCreator",
   "NextListCommand",

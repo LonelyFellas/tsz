@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/restore-phrase-component-words/docs/openapi.json",
-  "_generatedAt": "2026-11-28T06:43:26.410Z",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/lexicon-next-inbound-references/docs/openapi.json",
+  "_generatedAt": "2026-11-29T01:01:25.846Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -42,6 +42,7 @@
     "/admin/lexicon-next/entries/{id}/generation/dictionary-reference": [
       "post"
     ],
+    "/admin/lexicon-next/entries/{id}/inbound-references": ["get"],
     "/admin/lexicon-next/entries/{id}/publication": ["get"],
     "/admin/lexicon-next/entries/{id}/publication-preview": ["post"],
     "/admin/lexicon-next/entries/{id}/publications": ["post"],
@@ -547,6 +548,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Test-Run",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
       }
     ],
     "post /admin/lexicon-next/entries/{id}/generation": [
@@ -618,6 +625,12 @@
       },
       {
         "name": "x-tsz-next-form-questions",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Test-Run",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -693,6 +706,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Test-Run",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
       }
     ],
     "get /admin/lexicon-next/sentences/{id}": [
@@ -706,6 +725,12 @@
     "put /admin/lexicon-next/sentences/{id}": [
       {
         "name": "x-tsz-next-sentence-details",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Test-Run",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -2148,6 +2173,14 @@
       },
       {
         "name": "X-TSZ-Voice-Models",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "post /admin/speech/previews/ssml": [
+      {
+        "name": "X-TSZ-Test-Run",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -3739,6 +3772,18 @@
         "503": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
+    "get /admin/lexicon-next/entries/{id}/inbound-references": {
+      "request": null,
+      "responses": {
+        "200": { "$ref": "#/components/schemas/NextInboundReferences" },
+        "400": { "$ref": "#/components/schemas/ProblemDetails" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "500": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
     "get /admin/lexicon-next/entries/{id}/publication": {
       "request": null,
       "responses": {
@@ -4947,6 +4992,7 @@
         "200": { "$ref": "#/components/schemas/PreviewResponse" },
         "400": { "$ref": "#/components/schemas/ProblemDetails" },
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
         "503": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
@@ -9952,7 +9998,8 @@
       "required": ["target_source", "usage"],
       "properties": {
         "target_source": {
-          "$ref": "#/components/schemas/AssociationTargetSource"
+          "$ref": "#/components/schemas/AssociationTargetSource",
+          "description": "New links must use `lexicon_next`. Existing `v3` links may be retained in a draft."
         },
         "usage": { "$ref": "#/components/schemas/PhraseComponentUsageV3" }
       },
@@ -11371,10 +11418,15 @@
         "entry_ids": {
           "type": "array",
           "items": { "type": "string", "format": "uuid" },
-          "maxItems": 100,
-          "minItems": 1
+          "maxItems": 100
         },
-        "request_id": { "type": "string", "format": "uuid" }
+        "request_id": { "type": "string", "format": "uuid" },
+        "sentence_ids": {
+          "type": ["array", "null"],
+          "items": { "type": "string", "format": "uuid" },
+          "description": "Omit for the legacy entry-only operation; supply the exact set (possibly empty) to close a managed batch.",
+          "maxItems": 100
+        }
       },
       "additionalProperties": false
     },

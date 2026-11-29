@@ -7,7 +7,8 @@ import type {
   GrammarFormLinkV3,
   PhraseComponentUsageV3,
   WordRelationWritableV3,
-  SharedFormsStepContentV3
+  SharedFormsStepContentV3,
+  SentenceSourceRangeV3
 } from "./admin-word-v3";
 import type { SharedSentenceAnnotation } from "./shared-sentences";
 
@@ -333,6 +334,46 @@ export interface NextWorkspaceList {
   items: NextWorkspaceEntry[];
   pagination: NextEntryList["pagination"];
 }
+export interface NextInboundReferenceQuery {
+  page?: number;
+  page_size?: number;
+}
+
+export type NextInboundReferenceKind =
+  | "sentence"
+  | "grammar_form"
+  | "relation"
+  | "phrase_component"
+  | "dialect_pair";
+
+export interface NextInboundReference {
+  kind: NextInboundReferenceKind;
+  source_id: string;
+  source_node_id: string;
+  link_id: string;
+  source_archived: boolean;
+  source_medium_locale?: string;
+  source_name?: string;
+  relation_type?: string;
+  source_text?: string;
+  source_segments: SentenceSourceRangeV3[];
+  target_sense_id?: string;
+  target_form_id?: string;
+  target_variant_id?: string;
+  target_publication_id?: string;
+  target_sense_label?: string;
+  target_form_label?: string;
+  in_draft: boolean;
+  in_publication: boolean;
+}
+
+export interface NextInboundReferences {
+  entry_id: string;
+  sentence_references_visible: boolean;
+  total: number;
+  items: NextInboundReference[];
+}
+
 export interface NextWorkspaceStats {
   total: number;
   today: number;

@@ -20,6 +20,8 @@ import type {
   NextWorkspaceQuery,
   NextWorkspaceEntry,
   NextWorkspaceList,
+  NextInboundReferenceQuery,
+  NextInboundReferences,
   NextWorkspaceStats,
   NextWorkspaceCreator,
   NextListCommand,
@@ -124,7 +126,9 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       throw new ClientResponseError("智能词库列表响应不符合接口契约");
     return value as T;
   };
-  const search = (query: NextWorkspaceQuery | NextSentenceQuery) => {
+  const search = (
+    query: NextWorkspaceQuery | NextSentenceQuery | NextInboundReferenceQuery
+  ) => {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
       if (value !== undefined && value !== "") params.set(key, String(value));
@@ -273,6 +277,23 @@ export function createLexiconNextEndpoints(http: HttpClient) {
         .then((value) =>
           decode<NextWorkspaceEntry>("NextWorkspaceEntry", value)
         ),
+    inboundReferences: (
+      id: string,
+      query: NextInboundReferenceQuery = {},
+      signal?: AbortSignal
+    ) =>
+      http
+        .get<unknown>(`${entry(id)}/inbound-references${search(query)}`, {
+          signal
+        })
+        .then((value) =>
+          decode<NextInboundReferences>("NextInboundReferences", value)
+        )
+        .then((value) => {
+          if (value.entry_id !== id)
+            throw new ClientResponseError("引用查询返回了其他词条的结果");
+          return value;
+        }),
     stats: (query: NextWorkspaceQuery = {}) =>
       http
         .get<unknown>(`${root}/workspace/stats${search(query)}`)

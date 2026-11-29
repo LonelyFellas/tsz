@@ -75,6 +75,42 @@ function client(reply: unknown, status = 200) {
 }
 
 describe("lexicon-next authoritative wire contract", () => {
+  it("反查新版词条引用时校验分页响应及词条身份", async () => {
+    const result = {
+      entry_id: uuid(1),
+      sentence_references_visible: false,
+      total: 1,
+      items: [
+        {
+          kind: "relation",
+          source_id: uuid(2),
+          source_node_id: uuid(3),
+          link_id: uuid(4),
+          source_archived: false,
+          source_segments: [],
+          target_sense_label: "中心",
+          in_draft: true,
+          in_publication: true
+        }
+      ]
+    };
+    const { api, fetch } = client(result);
+    await expect(
+      api.inboundReferences(uuid(1), { page: 2, page_size: 20 })
+    ).resolves.toEqual(result);
+    expect(String(fetch.mock.calls[0]![0])).toBe(
+      `https://test.invalid/api/v1/admin/lexicon-next/entries/${uuid(1)}/inbound-references?page=2&page_size=20`
+    );
+    await expect(api.inboundReferences(uuid(2))).rejects.toThrow(/其他词条/);
+    const invalid = client({
+      ...result,
+      items: [{ ...result.items[0], kind: "unknown" }]
+    });
+    await expect(invalid.api.inboundReferences(uuid(1))).rejects.toThrow(
+      /不符合接口契约/
+    );
+  });
+
   it("刷新单个词典时发送草稿版本，并拒绝其他来源的资料", async () => {
     const input = {
       base_revision: 2,
