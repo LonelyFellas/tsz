@@ -24,18 +24,18 @@
   "dependencies": {
     "@tsz/api-client": "workspace:*",
     "@tsz/types": "workspace:*",
-    "i18next": "^27.0.1",
-    "react-i18next": "^18.0.0",
-    "zustand": "^5.0.16"
+    "i18next": "^27.2.10",
+    "react-i18next": "^18.0.3",
+    "zustand": "^5.1.0"
   },
   "peerDependencies": {
-    "react": "^19.2.8"
+    "react": "^19.3.1"
   },
   "devDependencies": {
     "@tsz/config": "workspace:*",
-    "@types/react": "^19.2.18",
+    "@types/react": "^19.3.3",
     "eslint": "^9.39.0",
-    "react": "^19.2.8",
+    "react": "^19.3.1",
     "typescript": "^6.0.3",
     "vitest": "^4.1.12"
   }
