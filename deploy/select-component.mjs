@@ -139,12 +139,15 @@ export async function remoteStateScript(component, expectedApiSha = "") {
   const reader = (
     await readFile(new URL("./accepted-release.mjs", import.meta.url), "utf8")
   ).replace('"./provenance.mjs"', JSON.stringify(dataUrl(provenance)));
+  const activeApi = await readFile(
+    new URL("./active-api.mjs", import.meta.url),
+    "utf8"
+  );
   return `import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
 try {
 const {readAcceptedRelease,probeAcceptedRelease}=await import(${JSON.stringify(dataUrl(reader))});
 const apiSha=${JSON.stringify(expectedApiSha)};
-if(apiSha){const api=JSON.parse(await readFile('/opt/tsz-deploy-manifests/api.json','utf8'));assert.equal(api.component,'api');assert.equal(api.source.repository,${JSON.stringify("LonelyFellas/tsz-rust")});assert.equal(api.source.remote_ref,'refs/heads/main');assert.equal(api.source.git_sha,apiSha);}
+if(apiSha){const {readActiveApi}=await import(${JSON.stringify(dataUrl(activeApi))});assert.equal(readActiveApi().source.git_sha,apiSha);}
 const state=await readAcceptedRelease({component:${JSON.stringify(component)}});
 if(state.receipt)probeAcceptedRelease(${JSON.stringify(component)},state.receipt.release_id);
 console.log(JSON.stringify(state));

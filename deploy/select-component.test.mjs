@@ -206,7 +206,7 @@ test("the streamed reader is self contained and uses the checkout verifier", asy
   const source = await remoteStateScript("web", "a".repeat(40));
   assert.match(source, /data:text\/javascript;base64/);
   assert.match(source, /probeAcceptedRelease/);
-  assert.match(source, /api.source.git_sha,apiSha/);
+  assert.match(source, /readActiveApi\(\).source.git_sha,apiSha/);
   assert.doesNotMatch(source, /acceptManifest/); // Nested module is encoded data, never a CLI acceptance call.
   await assert.rejects(remoteStateScript("api"));
   await assert.rejects(remoteStateScript("web", "main"));

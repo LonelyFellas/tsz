@@ -8,7 +8,8 @@ import {
   rm,
   utimes
 } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import assert from "node:assert/strict";
 import { createCandidateManifest, digestDirectory } from "../provenance.mjs";
 import { remoteMetrics } from "../deploy-metrics.mjs";
@@ -101,6 +102,42 @@ function publish(dir, component, success) {
   return result;
 }
 const ipConfig = await file("/etc/nginx/conf.d/zentao-ip.conf");
+// nginx -t and the reload command can succeed even though the master cannot
+// bind a newly introduced listener. The old worker still serves the legacy
+// HTTPS routes, including version.json from the newly pointed symlink.
+const occupied = spawn(process.execPath, [
+  "-e",
+  "require('http').createServer((req,res)=>res.writeHead(401).end()).listen(18382,'127.0.0.1',()=>console.log('ready'))"
+]);
+try {
+  await once(occupied.stdout, "data");
+  await stage("admin", "occupied-api-loopback");
+  const blocked = publish("/opt/stage-occupied-api-loopback", "admin", false);
+  assert.ok(
+    remoteMetrics(blocked.stderr, "admin").some(
+      (record) => record.phase === "smoke" && record.status === "failure"
+    )
+  );
+  assert.equal(
+    await readlink("/opt/tsz-releases/admin/current"),
+    "/opt/tsz-releases/admin/releases/legacy"
+  );
+  assert.equal(
+    await file("/opt/tsz-releases/admin/current/index.html"),
+    "legacy"
+  );
+  assert.match(
+    await file("/var/log/nginx/error.log"),
+    /bind\(\) to 127\.0\.0\.1:18382 failed/
+  );
+  await assert.rejects(access("/opt/tsz-deploy-manifests/admin.json"), {
+    code: "ENOENT"
+  });
+} finally {
+  const exited = once(occupied, "exit");
+  occupied.kill();
+  await exited;
+}
 await stage("admin", "A");
 publish("/opt/stage-A", "admin", true);
 assert.match(await readlink("/opt/tsz-releases/admin/current"), /\/A$/);

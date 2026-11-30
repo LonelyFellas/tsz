@@ -67,6 +67,8 @@ if [[ -e /etc/nginx/tsz-web-upstream.inc ]]; then
   cp -a /etc/nginx/tsz-web-upstream.inc backup/upstream
   had_upstream=true
 fi
+had_api_upstream=false
+[[ ! -e /etc/nginx/tsz-api-upstream.inc ]] || had_api_upstream=true
 [[ ! -f "$root/previous" ]] || cp "$root/previous" backup/previous
 [[ ! -f /opt/tsz-releases/web/port ]] || cp /opt/tsz-releases/web/port backup/port
 old_port="$(cat /opt/tsz-releases/web/port 2>/dev/null || echo 3000)"
@@ -86,6 +88,9 @@ rollback() {
   if [[ -f backup/zentao-ip.conf ]]; then cp -a backup/zentao-ip.conf /etc/nginx/conf.d/zentao-ip.conf || failed=1; fi
   if [[ "$had_upstream" = true ]]; then cp -a backup/upstream /etc/nginx/tsz-web-upstream.inc || failed=1
   else rm -f /etc/nginx/tsz-web-upstream.inc || failed=1; fi
+  if [[ "$had_api_upstream" = false ]]; then
+    rm -f /etc/nginx/tsz-api-upstream.inc || failed=1
+  fi
   if [[ -f backup/manifest.json ]]; then cp -a backup/manifest.json "$manifest" || failed=1
   else rm -f "$manifest" || failed=1; fi
   if [[ -f backup/previous ]]; then cp backup/previous "$root/previous" || failed=1
@@ -145,11 +150,27 @@ bash install-nginx-local.sh "$nginx_stage" /etc/nginx/conf.d tsz.conf tsz-test-d
 if [[ "$component" = admin ]]; then host=admin-test.tianshengzhi.com; api_path=admin/profile
 else host=test.tianshengzhi.com; api_path=auth/me; fi
 deploy_phase smoke
-# reload 返回时旧 worker 可能仍在处理连接；以新版本探测成功为准。
+case "$(cat /etc/nginx/tsz-api-upstream.inc)" in
+  'proxy_pass http://127.0.0.1:8383;') api_slot=8383 ;;
+  'proxy_pass http://127.0.0.1:18384;') api_slot=18384 ;;
+  *) echo 'API 上游配置无效' >&2; exit 1 ;;
+esac
+probe_slot() {
+  local url="$1" expected_status="$2" header="$3" slot="$4" code
+  shift 4
+  code="$(curl --noproxy '*' -sS -m 3 -D smoke-slot.headers -o /dev/null -w '%{http_code}' "$@" "$url")" &&
+    [[ "$code" = "$expected_status" ]] &&
+    tr -d '\r' < smoke-slot.headers | grep -Fxi "$header: $slot" >/dev/null
+}
+# 新回环已监听时，旧 worker 的 HTTPS 路由可能仍短暂可用。一起重试到实际槽位生效。
 ready=false
 for attempt in {1..10}; do
   if curl --noproxy '*' -fsS -m 3 --resolve "$host:443:127.0.0.1" "https://$host/version.json" > served-version.json &&
-    "$node_bin" --input-type=module -e 'import fs from "node:fs"; if (JSON.parse(fs.readFileSync("served-version.json")).release_id !== process.argv[1]) process.exit(1)' "$package_id"; then
+    "$node_bin" --input-type=module -e 'import fs from "node:fs"; if (JSON.parse(fs.readFileSync("served-version.json")).release_id !== process.argv[1]) process.exit(1)' "$package_id" &&
+    probe_slot http://127.0.0.1:18382/api/v1/auth/me 401 X-TSZ-API-Slot "$api_slot" &&
+    probe_slot "https://$host/api/v1/$api_path" 401 X-TSZ-API-Slot "$api_slot" --resolve "$host:443:127.0.0.1" &&
+    { [[ "$component" = admin ]] ||
+      probe_slot "https://$host/" 200 X-TSZ-Web-Slot "$target_port" --resolve "$host:443:127.0.0.1"; }; then
     ready=true
     break
   fi

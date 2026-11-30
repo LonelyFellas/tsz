@@ -15,9 +15,6 @@ test("API lock protects publication and rejects busy or changed API", async () =
     const bin = join(root, "bin");
     await mkdir(stage);
     await mkdir(bin);
-    await writeFile(join(bin, "systemctl"), "#!/bin/sh\nexit 0\n", {
-      mode: 0o755
-    });
     await writeFile(join(bin, "flock"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
     await writeFile(
       join(stage, "publish-release.sh"),
@@ -33,6 +30,11 @@ test("API lock protects publication and rejects busy or changed API", async () =
       }
     };
     await writeFile(manifest, JSON.stringify(data));
+    await writeFile(
+      join(stage, "active-api.mjs"),
+      `import {readFileSync} from "node:fs"; console.log(readFileSync(${JSON.stringify(manifest)}, "utf8"));`
+    );
+
     let script = await readFile(
       new URL("./publish-compatible.sh", import.meta.url),
       "utf8"
@@ -41,8 +43,7 @@ test("API lock protects publication and rejects busy or changed API", async () =
       .replace(/^\[\[ "\$stage" =~.*$/m, ":")
       .replace("/opt/tsz-cross-deploy.lock", crossLock)
       .replace("/opt/tsz-rust/deploy.lock", lock)
-      .replaceAll("/usr/bin/node", process.execPath)
-      .replace("/opt/tsz-deploy-manifests/api.json", manifest);
+      .replaceAll("/usr/bin/node", process.execPath);
     const wrapper = join(root, "wrapper.sh");
     await writeFile(wrapper, script);
     const run = () =>

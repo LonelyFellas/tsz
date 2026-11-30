@@ -21,6 +21,8 @@ server { listen 8081; root /opt/tsz-admin/dist; }
 CONF
 cat >/etc/nginx/conf.d/tsz-test-domains.conf <<'CONF'
 server { listen 443 ssl; server_name admin-test.tianshengzhi.com; root /opt/tsz-admin/dist;
+location = /version.json { root /opt/tsz-releases/admin/current; }
+location /api/v1/ { proxy_pass http://127.0.0.1:8383; }
 ssl_certificate /etc/letsencrypt/live/test.tianshengzhi.com/fullchain.pem;
 ssl_certificate_key /etc/letsencrypt/live/test.tianshengzhi.com/privkey.pem; }
 CONF

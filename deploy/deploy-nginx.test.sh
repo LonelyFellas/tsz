@@ -206,4 +206,14 @@ for header in \
   [[ "$count" = 7 ]] || fail "N08 safety header group must appear exactly 7 times (web 3 + admin 4): '$header' found $count"
 done
 
+# N09 首次部署沿用 8383，后续模板更新保留后端当前切换目标。
+reset_case
+cp "$domains_conf" "$build/deploy/nginx/tshb-test-domains.conf"
+install_nginx_configs "$build" || fail "N09 bootstrap should succeed"
+api_upstream="${DEPLOY_NGINX_CONF_DIR%/*}/tsz-api-upstream.inc"
+[[ "$(cat "$api_upstream")" == 'proxy_pass http://127.0.0.1:8383;' ]] || fail "N09 bootstrap must retain port 8383"
+printf 'proxy_pass http://127.0.0.1:18384;\n' > "$api_upstream"
+install_nginx_configs "$build" || fail "N09 reinstallation should succeed"
+[[ "$(cat "$api_upstream")" == 'proxy_pass http://127.0.0.1:18384;' ]] || fail "N09 frontend must preserve the active backend slot"
+
 printf 'deploy-nginx tests: PASS\n'
