@@ -37,11 +37,11 @@ run_component() {
 write_remote_composition() {
   local state="$1" api_sha="$2"
   [[ "$state" =~ ^[a-z-]+$ && "$api_sha" =~ ^[0-9a-f]{40}$ ]]
-  deploy_ssh tshb-test "exec 8>/opt/tsz-cross-deploy.lock && flock -n 8 && /usr/bin/node --input-type=module - '$state' '$DEPLOY_EXPECTED_SHA' '$DEPLOY_EXPECTED_CI_RUN_ID' '$DEPLOY_EXPECTED_CI_RUN_ATTEMPT' '$api_sha' /opt/tsz-deploy-manifests" < deploy/release-composition.mjs
+  deploy_ssh tshb-test "exec 8>/opt/tsz-cross-deploy.lock && flock -n 8 && test ! -e /opt/tsz-rust/deploy.lock && /usr/bin/node --input-type=module - '$state' '$DEPLOY_EXPECTED_SHA' '$DEPLOY_EXPECTED_CI_RUN_ID' '$DEPLOY_EXPECTED_CI_RUN_ATTEMPT' '$api_sha' /opt/tsz-deploy-manifests" < deploy/release-composition.mjs
 }
 
 verify_remote_composition() {
-  deploy_ssh tshb-test "exec 8>/opt/tsz-cross-deploy.lock && flock -s 8 && /usr/bin/node --input-type=module - validate /opt/tsz-deploy-manifests/release-composition.json" < deploy/release-composition.mjs >/dev/null
+  deploy_ssh tshb-test "exec 8>/opt/tsz-cross-deploy.lock && flock -s 8 && test ! -e /opt/tsz-rust/deploy.lock && /usr/bin/node --input-type=module - validate /opt/tsz-deploy-manifests/release-composition.json" < deploy/release-composition.mjs >/dev/null
 }
 
 composition_superseded_marker="$state_file-api-superseded"

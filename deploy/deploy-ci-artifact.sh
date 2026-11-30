@@ -85,7 +85,7 @@ NODE
   cp "$destination/bundle/release.json" "$upload/ci-release.json"
   printf '%s\n' "$DEPLOY_RELEASE_ID-$(node -e 'console.log(require("crypto").randomUUID())')" > "$upload/release-id"
   local file
-  for file in releases.mjs provenance.mjs publish-release.sh publish-compatible.sh install-nginx-local.sh deploy-metrics.sh deploy-metrics.mjs; do
+  for file in releases.mjs active-api.mjs provenance.mjs publish-release.sh publish-compatible.sh install-nginx-local.sh deploy-metrics.sh deploy-metrics.mjs; do
     cp "$DEPLOY_BUILD_ROOT/deploy/$file" "$upload/$file"
   done
   cp -a "$DEPLOY_BUILD_ROOT/deploy/nginx" "$DEPLOY_BUILD_ROOT/deploy/systemd" "$upload/"

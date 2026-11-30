@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import {
   copyFile,
   mkdir,
@@ -35,9 +36,13 @@ export function deployedApiSha() {
       "-o",
       "BatchMode=yes",
       "tshb-test",
-      "test ! -e /opt/tsz-rust/deploy.lock && systemctl is-active --quiet tsz-rust && cat /opt/tsz-deploy-manifests/api.json"
+      "exec 8</opt/tsz-cross-deploy.lock && flock -s -n 8 && test ! -e /opt/tsz-rust/deploy.lock && /usr/bin/node --input-type=module -"
     ],
-    { encoding: "utf8", timeout: 15000 }
+    {
+      encoding: "utf8",
+      timeout: 15000,
+      input: readFileSync(new URL("./active-api.mjs", import.meta.url), "utf8")
+    }
   );
   assert.equal(
     remote.status,

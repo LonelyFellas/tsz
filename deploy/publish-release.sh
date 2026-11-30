@@ -67,6 +67,8 @@ if [[ -e /etc/nginx/tsz-web-upstream.inc ]]; then
   cp -a /etc/nginx/tsz-web-upstream.inc backup/upstream
   had_upstream=true
 fi
+had_api_upstream=false
+[[ ! -e /etc/nginx/tsz-api-upstream.inc ]] || had_api_upstream=true
 [[ ! -f "$root/previous" ]] || cp "$root/previous" backup/previous
 [[ ! -f /opt/tsz-releases/web/port ]] || cp /opt/tsz-releases/web/port backup/port
 old_port="$(cat /opt/tsz-releases/web/port 2>/dev/null || echo 3000)"
@@ -86,6 +88,9 @@ rollback() {
   if [[ -f backup/zentao-ip.conf ]]; then cp -a backup/zentao-ip.conf /etc/nginx/conf.d/zentao-ip.conf || failed=1; fi
   if [[ "$had_upstream" = true ]]; then cp -a backup/upstream /etc/nginx/tsz-web-upstream.inc || failed=1
   else rm -f /etc/nginx/tsz-web-upstream.inc || failed=1; fi
+  if [[ "$had_api_upstream" = false ]]; then
+    rm -f /etc/nginx/tsz-api-upstream.inc || failed=1
+  fi
   if [[ -f backup/manifest.json ]]; then cp -a backup/manifest.json "$manifest" || failed=1
   else rm -f "$manifest" || failed=1; fi
   if [[ -f backup/previous ]]; then cp backup/previous "$root/previous" || failed=1
@@ -145,20 +150,32 @@ bash install-nginx-local.sh "$nginx_stage" /etc/nginx/conf.d tsz.conf tsz-test-d
 if [[ "$component" = admin ]]; then host=admin-test.tianshengzhi.com; api_path=admin/profile
 else host=test.tianshengzhi.com; api_path=auth/me; fi
 deploy_phase smoke
-# reload 返回时旧 worker 可能仍在处理连接；以新版本探测成功为准。
+case "$(cat /etc/nginx/tsz-api-upstream.inc)" in
+  'proxy_pass http://127.0.0.1:8383;') api_slot=8383 ;;
+  'proxy_pass http://127.0.0.1:18384;') api_slot=18384 ;;
+  *) echo 'API 上游配置无效' >&2; exit 1 ;;
+esac
+header_matches() {
+  tr -d '\r' < "$1" | grep -Fxi "$2: $3" >/dev/null
+}
+# 静态 version.json 会跟随已更新的软链。用新监听与实际代理的槽位确认 reload 已生效。
 ready=false
 for attempt in {1..10}; do
   if curl --noproxy '*' -fsS -m 3 --resolve "$host:443:127.0.0.1" "https://$host/version.json" > served-version.json &&
-    "$node_bin" --input-type=module -e 'import fs from "node:fs"; if (JSON.parse(fs.readFileSync("served-version.json")).release_id !== process.argv[1]) process.exit(1)' "$package_id"; then
+    "$node_bin" --input-type=module -e 'import fs from "node:fs"; if (JSON.parse(fs.readFileSync("served-version.json")).release_id !== process.argv[1]) process.exit(1)' "$package_id" &&
+    [[ "$(curl --noproxy '*' -sS -m 3 -D smoke-loopback.headers -o /dev/null -w '%{http_code}' http://127.0.0.1:18382/api/v1/auth/me)" = 401 ]] &&
+    header_matches smoke-loopback.headers X-TSZ-API-Slot "$api_slot"; then
     ready=true
     break
   fi
   sleep 1
 done
 [[ "$ready" = true ]]
-curl --noproxy '*' -fsS -m 8 --retry 3 --retry-all-errors --retry-delay 1 --retry-max-time 30 --resolve "$host:443:127.0.0.1" "https://$host/" -o smoke-page.body
-code="$(curl --noproxy '*' -sS -m 8 --retry 3 --retry-all-errors --retry-delay 1 --retry-max-time 30 -o smoke-api.body -w '%{http_code}' --resolve "$host:443:127.0.0.1" "https://$host/api/v1/$api_path")"
+curl --noproxy '*' -fsS -m 8 --retry 3 --retry-all-errors --retry-delay 1 --retry-max-time 30 --resolve "$host:443:127.0.0.1" "https://$host/" -D smoke-page.headers -o smoke-page.body
+if [[ "$component" = web ]]; then header_matches smoke-page.headers X-TSZ-Web-Slot "$target_port"; fi
+code="$(curl --noproxy '*' -sS -m 8 --retry 3 --retry-all-errors --retry-delay 1 --retry-max-time 30 -D smoke-api.headers -o smoke-api.body -w '%{http_code}' --resolve "$host:443:127.0.0.1" "https://$host/api/v1/$api_path")"
 [[ "$code" = 401 ]]
+header_matches smoke-api.headers X-TSZ-API-Slot "$api_slot"
 for port in 80 8081; do
   for http_host in unknown.invalid 47.121.142.19; do
     for path in / /login /api/v1/auth/me /api/v1/admin/profile; do
