@@ -120,7 +120,11 @@ try {
   );
   assert.equal(
     await readlink("/opt/tsz-releases/admin/current"),
-    "/opt/tsz-admin/dist"
+    "/opt/tsz-releases/admin/releases/legacy"
+  );
+  assert.equal(
+    await file("/opt/tsz-releases/admin/current/index.html"),
+    "legacy"
   );
   assert.match(
     await file("/var/log/nginx/error.log"),
