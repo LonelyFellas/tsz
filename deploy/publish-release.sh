@@ -155,27 +155,31 @@ case "$(cat /etc/nginx/tsz-api-upstream.inc)" in
   'proxy_pass http://127.0.0.1:18384;') api_slot=18384 ;;
   *) echo 'API 上游配置无效' >&2; exit 1 ;;
 esac
-header_matches() {
-  tr -d '\r' < "$1" | grep -Fxi "$2: $3" >/dev/null
+probe_slot() {
+  local url="$1" expected_status="$2" header="$3" slot="$4" code
+  shift 4
+  code="$(curl --noproxy '*' -sS -m 3 -D smoke-slot.headers -o /dev/null -w '%{http_code}' "$@" "$url")" &&
+    [[ "$code" = "$expected_status" ]] &&
+    tr -d '\r' < smoke-slot.headers | grep -Fxi "$header: $slot" >/dev/null
 }
-# 静态 version.json 会跟随已更新的软链。用新监听与实际代理的槽位确认 reload 已生效。
+# 新回环已监听时，旧 worker 的 HTTPS 路由可能仍短暂可用。一起重试到实际槽位生效。
 ready=false
 for attempt in {1..10}; do
   if curl --noproxy '*' -fsS -m 3 --resolve "$host:443:127.0.0.1" "https://$host/version.json" > served-version.json &&
     "$node_bin" --input-type=module -e 'import fs from "node:fs"; if (JSON.parse(fs.readFileSync("served-version.json")).release_id !== process.argv[1]) process.exit(1)' "$package_id" &&
-    [[ "$(curl --noproxy '*' -sS -m 3 -D smoke-loopback.headers -o /dev/null -w '%{http_code}' http://127.0.0.1:18382/api/v1/auth/me)" = 401 ]] &&
-    header_matches smoke-loopback.headers X-TSZ-API-Slot "$api_slot"; then
+    probe_slot http://127.0.0.1:18382/api/v1/auth/me 401 X-TSZ-API-Slot "$api_slot" &&
+    probe_slot "https://$host/api/v1/$api_path" 401 X-TSZ-API-Slot "$api_slot" --resolve "$host:443:127.0.0.1" &&
+    { [[ "$component" = admin ]] ||
+      probe_slot "https://$host/" 200 X-TSZ-Web-Slot "$target_port" --resolve "$host:443:127.0.0.1"; }; then
     ready=true
     break
   fi
   sleep 1
 done
 [[ "$ready" = true ]]
-curl --noproxy '*' -fsS -m 8 --retry 3 --retry-all-errors --retry-delay 1 --retry-max-time 30 --resolve "$host:443:127.0.0.1" "https://$host/" -D smoke-page.headers -o smoke-page.body
-if [[ "$component" = web ]]; then header_matches smoke-page.headers X-TSZ-Web-Slot "$target_port"; fi
-code="$(curl --noproxy '*' -sS -m 8 --retry 3 --retry-all-errors --retry-delay 1 --retry-max-time 30 -D smoke-api.headers -o smoke-api.body -w '%{http_code}' --resolve "$host:443:127.0.0.1" "https://$host/api/v1/$api_path")"
+curl --noproxy '*' -fsS -m 8 --retry 3 --retry-all-errors --retry-delay 1 --retry-max-time 30 --resolve "$host:443:127.0.0.1" "https://$host/" -o smoke-page.body
+code="$(curl --noproxy '*' -sS -m 8 --retry 3 --retry-all-errors --retry-delay 1 --retry-max-time 30 -o smoke-api.body -w '%{http_code}' --resolve "$host:443:127.0.0.1" "https://$host/api/v1/$api_path")"
 [[ "$code" = 401 ]]
-header_matches smoke-api.headers X-TSZ-API-Slot "$api_slot"
 for port in 80 8081; do
   for http_host in unknown.invalid 47.121.142.19; do
     for path in / /login /api/v1/auth/me /api/v1/admin/profile; do
