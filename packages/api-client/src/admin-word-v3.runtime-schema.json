@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
   "_source": "../../../../backend/lexicon-next-write-contracts/docs/openapi.json",
-  "_source_sha256": "dfc2af8abe01599c0fda6f49a8bdf607eccc84e0b59a5ad33fb932a9bb3fbdb4",
+  "_source_sha256": "772b33a0050934e976dbcf748c1aaf51f6e5d8b63a5c422b4c603d34cd16cfbb",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
