@@ -856,7 +856,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "0a4843d9c2985c2708c9d1c048bedede8ca482891fce4e0b8375483efef67eab"
+      "dfc2af8abe01599c0fda6f49a8bdf607eccc84e0b59a5ad33fb932a9bb3fbdb4"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1359,7 +1359,13 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           operation,
           [
             ...(operation === "post /admin/lexicon-next/entries"
-              ? []
+              ? [
+                  {
+                    ...expectedHeader,
+                    required: false,
+                    schema: { type: ["string", "null"], format: "uuid" }
+                  }
+                ]
               : [componentUsagesHeader]),
             creationSnapshotHeader,
             {
@@ -1410,6 +1416,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ],
       "get /admin/lexicon-next/capabilities": [
         componentUsagesHeader,
+        { ...creationSnapshotHeader, name: "x-tsz-next-create-idempotency" },
         creationSnapshotHeader,
         {
           name: "x-tsz-next-definitions",
