@@ -43,10 +43,12 @@ export function readActiveApi() {
     .digest("hex");
   assert.equal(digest, manifest.artifact.sha256);
 
-  for (const [host, path] of [
-    ["test.tianshengzhi.com", "auth/me"],
-    ["admin-test.tianshengzhi.com", "admin/profile"]
-  ]) {
+  const routes = [
+    new URL("https://test.tianshengzhi.com/api/v1/auth/me"),
+    new URL("https://admin-test.tianshengzhi.com/api/v1/admin/profile")
+  ];
+  if (managed) routes.push(new URL("http://127.0.0.1:18382/api/v1/auth/me"));
+  for (const route of routes) {
     const response = execFileSync(
       "curl",
       [
@@ -61,14 +63,17 @@ export function readActiveApi() {
         "/dev/null",
         "-w",
         "\n%{http_code}",
-        "--resolve",
-        `${host}:443:127.0.0.1`,
-        `https://${host}/api/v1/${path}`
+        ...(route.protocol === "https:"
+          ? ["--resolve", `${route.hostname}:443:127.0.0.1`]
+          : []),
+        route.href
       ],
       { encoding: "utf8", timeout: 4000 }
     );
-    assert.equal(response.slice(-4), "\n401", `${host} API probe failed`);
-    const observed = [...response.matchAll(/^X-TSZ-API-Slot: ([0-9]+)\r?$/gim)];
+    assert.equal(response.slice(-4), "\n401", `${route.host} API probe failed`);
+    const observed = [
+      ...response.matchAll(/^X-TSZ-API-Slot:[ \t]*([^\r\n]*)\r?$/gim)
+    ];
     if (managed || observed.length) {
       assert.deepEqual(
         observed.map((header) => header[1]),

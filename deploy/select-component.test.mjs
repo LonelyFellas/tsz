@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import childProcess, { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
+import { readActiveApi } from "./active-api.mjs";
 import { mkdtemp, mkdir, writeFile, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -217,4 +221,61 @@ test("the streamed reader is self contained and uses the checkout verifier", asy
   assert.match(transport, /exec 8<\/opt\/tsz-cross-deploy.lock/);
   assert.match(transport, /flock -s -n 9/);
   assert.match(transport, /--log-file "\$destination\/accepted-state.json" 60/);
+});
+
+test("the active API check requires a matching Web loopback in managed mode", (t) => {
+  const artifact = "/opt/tsz-rust/target/release/tsz-rust";
+  const bytes = Buffer.from("api binary");
+  const manifest = {
+    component: "api",
+    source: {
+      repository: "LonelyFellas/tsz-rust",
+      remote_ref: "refs/heads/main",
+      git_sha: "a".repeat(40)
+    },
+    artifact: {
+      path: artifact,
+      sha256: createHash("sha256").update(bytes).digest("hex")
+    }
+  };
+  let managed = true;
+  let loopbackReply;
+  const matching = "X-TSZ-API-Slot: 8383\r\n\n401";
+  t.mock.method(fs, "existsSync", () => managed);
+  t.mock.method(fs, "realpathSync", () => artifact);
+  t.mock.method(fs, "readFileSync", (path) => {
+    if (path.endsWith("api.json")) return JSON.stringify(manifest);
+    if (path.endsWith(".inc")) return "proxy_pass http://127.0.0.1:8383;\n";
+    assert.equal(path, "/proc/123/exe");
+    return bytes;
+  });
+  t.mock.method(childProcess, "execFileSync", (cmd, args) => {
+    if (cmd === "systemctl") return "123";
+    assert.equal(cmd, "curl");
+    if (args.includes("http://127.0.0.1:18382/api/v1/auth/me")) {
+      if (loopbackReply === undefined) throw new Error("loopback unavailable");
+      return loopbackReply;
+    }
+    return managed ? matching : "\n401";
+  });
+  syncBuiltinESMExports();
+  try {
+    assert.throws(readActiveApi, /loopback unavailable/);
+    for (loopbackReply of [
+      "\n401",
+      "X-TSZ-API-Slot: 18384\n\n401",
+      "X-TSZ-API-Slot: 8383\n" + matching,
+      "X-TSZ-API-Slot: 8383\n\n502"
+    ]) {
+      assert.throws(readActiveApi);
+    }
+    loopbackReply = matching;
+    assert.deepEqual(readActiveApi(), manifest);
+    managed = false;
+    loopbackReply = undefined;
+    assert.deepEqual(readActiveApi(), manifest);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
 });
