@@ -378,6 +378,50 @@ describe("lexicon-next authoritative wire contract", () => {
     );
   });
 
+  it("协商创建幂等后 header 和严格请求体携带同一 UUID，回退旧服务时不降级重发", async () => {
+    const { api, fetch } = client(entry);
+    const capability = {
+      schema_version: 1,
+      language_rules_version: "lexicon-next-en-zh-1",
+      languages: [],
+      manual_drafts: true,
+      generation: false,
+      publishing: true
+    };
+    fetch.mockResolvedValueOnce(
+      Response.json({ ...capability, create_idempotency: true })
+    );
+    await expect(api.capabilities()).resolves.toMatchObject({
+      create_idempotency: true
+    });
+    expect(
+      new Headers(fetch.mock.calls[0]![1].headers).get(
+        "x-tsz-next-create-idempotency"
+      )
+    ).toBe("v1");
+
+    const payload = {
+      target_language: "en",
+      medium_locale: "zh-Hans",
+      kind: "word" as const,
+      headword: "centre"
+    };
+    const keyed = { ...payload, idempotency_key: uuid(1) };
+    fetch.mockResolvedValueOnce(Response.json({}, { status: 422 }));
+    await expect(api.create(keyed)).rejects.toBeInstanceOf(HttpError);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    await api.create(keyed);
+    for (const [, init] of fetch.mock.calls.slice(1)) {
+      expect(new Headers(init.headers).get("Idempotency-Key")).toBe(
+        keyed.idempotency_key
+      );
+      expect(JSON.parse(init.body)).toEqual(keyed);
+    }
+    await api.create(payload);
+    const legacy = fetch.mock.calls.at(-1)![1];
+    expect(new Headers(legacy.headers).has("Idempotency-Key")).toBe(false);
+    expect(JSON.parse(legacy.body)).toEqual(payload);
+  });
   it("旧服务不发送配对命令，协商后同一保存请求携带原目标版本", async () => {
     const { api, fetch } = client(entry);
     const change = {

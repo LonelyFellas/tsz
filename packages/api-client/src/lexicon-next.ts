@@ -370,31 +370,50 @@ export function createLexiconNextEndpoints(http: HttpClient) {
         .get<unknown>(`${root}/entries${search(query)}`)
         .then(decodeNextEntryList),
     capabilities: () =>
-      http.get<unknown>(`${root}/capabilities`, editorOptions).then((value) => {
-        const capabilities = decodeNextCapabilities(value);
-        formQuestions = capabilities.form_question_eligibility === true;
-        creationSnapshot = capabilities.creation_snapshot === true;
-        definitionDetails = capabilities.definition_details === true;
-        sentenceDrafts = capabilities.sentence_drafts === true;
-        dialectPairs = capabilities.dialect_pairs === true;
-        relations = capabilities.relations === true;
-        senseComponentUsages = capabilities.sense_component_usages === true;
-        grammarFormLinks = capabilities.grammar_form_links === true;
-        sentenceAssociations = capabilities.sentence_associations === true;
-        return capabilities;
-      }),
+      http
+        .get<unknown>(`${root}/capabilities`, {
+          headers: {
+            ...editorOptions.headers,
+            "x-tsz-next-create-idempotency": "v1"
+          }
+        })
+        .then((value) => {
+          const capabilities = decodeNextCapabilities(value);
+          formQuestions = capabilities.form_question_eligibility === true;
+          creationSnapshot = capabilities.creation_snapshot === true;
+          definitionDetails = capabilities.definition_details === true;
+          sentenceDrafts = capabilities.sentence_drafts === true;
+          dialectPairs = capabilities.dialect_pairs === true;
+          relations = capabilities.relations === true;
+          senseComponentUsages = capabilities.sense_component_usages === true;
+          grammarFormLinks = capabilities.grammar_form_links === true;
+          sentenceAssociations = capabilities.sentence_associations === true;
+          return capabilities;
+        }),
     draftSchema: () =>
       http
         .get<unknown>(`${root}/draft-schema`)
         .then(decodeNextDraftSchemaCompatibility),
     create: (input: CreateNextEntry) => {
+      // Older servers reject the keyed body even if they ignore the header during a rollout.
       const payload = creationSnapshot
         ? input
         : (({ creation_detection: _creationDetection, ...legacy }) => legacy)(
             input
           );
       return http
-        .post<unknown>(`${root}/entries`, payload, editorOptions)
+        .post<unknown>(
+          `${root}/entries`,
+          payload,
+          input.idempotency_key
+            ? {
+                headers: {
+                  ...editorOptions.headers,
+                  "Idempotency-Key": input.idempotency_key
+                }
+              }
+            : editorOptions
+        )
         .then(decodeNextEntry);
     },
     detect: (input: NextDetectionInput) =>

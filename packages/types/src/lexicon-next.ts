@@ -148,6 +148,7 @@ export interface NextEntry {
   draft: NextDraft;
 }
 export interface CreateNextEntry {
+  idempotency_key?: string;
   target_language: string;
   medium_locale: string;
   kind: "word" | "phrase";
@@ -237,6 +238,7 @@ export interface NextLanguageCapability {
   part_of_speech_codes: string[];
 }
 export interface NextCapabilities {
+  create_idempotency?: boolean;
   sense_component_usages?: boolean;
   creation_snapshot?: boolean;
   dialect_pairs?: boolean;

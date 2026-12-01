@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "../../../../backend/lexicon-equivalent-ai-metadata/docs/openapi.json",
-  "_generatedAt": "2026-11-29T02:40:45.210Z",
+  "_source": "../../../../backend/lexicon-next-write-contracts/docs/openapi.json",
+  "_generatedAt": "2026-12-01T13:56:12.804Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -338,6 +338,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-create-idempotency",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-creation-snapshot",
         "in": "header",
         "required": false,
@@ -425,6 +431,12 @@
       }
     ],
     "post /admin/lexicon-next/entries": [
+      {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"], "format": "uuid" }
+      },
       {
         "name": "x-tsz-next-creation-snapshot",
         "in": "header",
@@ -674,7 +686,19 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "x-tsz-next-grammar-form-links",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "x-tsz-next-relations",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "x-tsz-next-sentence-associations",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -3711,6 +3735,7 @@
         "201": { "$ref": "#/components/schemas/NextEntry" },
         "401": { "$ref": "#/components/schemas/ProblemDetails" },
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
         "422": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
@@ -8778,6 +8803,11 @@
           "description": "Optional create-step snapshot, accepted only with the v1 capability header."
         },
         "headword": { "type": "string" },
+        "idempotency_key": {
+          "type": "string",
+          "format": "uuid",
+          "description": "Optional creation intent, also accepted as Idempotency-Key. Both must match when present.\nIncluding the body field makes older strict servers reject a keyed request before writing."
+        },
         "kind": { "$ref": "#/components/schemas/NextEntryKind" },
         "medium_locale": {
           "type": "string",
