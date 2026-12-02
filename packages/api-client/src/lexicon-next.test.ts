@@ -1577,6 +1577,33 @@ it("新版发布走独立契约，保留幂等身份和冻结内容；拒绝损�
   await expect(client(current).api.publication(entry.id)).resolves.toEqual(
     current
   );
+  const textOnly = {
+    ...publication,
+    sentence_texts: {
+      by_sense: [{ sense_id: uuid(7), example_indices: [0] }],
+      examples: [
+        [
+          {
+            locale: "en-GB",
+            text: "Frozen sentence",
+            translations: [{ locale: "zh-Hans", text: "冻结译文" }]
+          }
+        ]
+      ]
+    }
+  };
+  const restricted = client({ ...current, current: textOnly });
+  await expect(restricted.api.publication(entry.id)).resolves.toEqual({
+    ...current,
+    current: textOnly
+  });
+  for (const wire of [restricted.fetch, published.fetch]) {
+    expect(
+      new Headers(wire.mock.calls[0]![1].headers).get(
+        "x-tsz-next-published-sentence-texts"
+      )
+    ).toBe("v1");
+  }
   for (const corrupt of [
     { ...publication, snapshot: {} },
     { ...publication, revision: "2" },
