@@ -523,7 +523,16 @@ export interface NextPublicationPreview {
   warnings: NextPublicationIssue[];
   can_publish: boolean;
 }
+export interface NextPublishedSentenceTexts {
+  by_sense: { sense_id: string; example_indices: number[] }[];
+  examples: {
+    locale: string;
+    text: string;
+    translations: { locale: string; text: string }[];
+  }[][];
+}
 export interface NextPublication {
+  sentence_texts?: NextPublishedSentenceTexts;
   id: string;
   entry_id: string;
   revision: number;

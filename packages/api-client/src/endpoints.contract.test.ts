@@ -856,7 +856,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "772b33a0050934e976dbcf748c1aaf51f6e5d8b63a5c422b4c603d34cd16cfbb"
+      "69fda37b2d7e9440f9825f5ab9a66701542504b2a9d18aa69bcf61a14d95c2ee"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1164,6 +1164,10 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ...dialectPairsHeader,
       name: "x-tsz-next-form-questions"
     };
+    const publishedSentenceTextsHeader = {
+      ...formQuestionsHeader,
+      name: "x-tsz-next-published-sentence-texts"
+    };
     const creationSnapshotHeader = {
       name: "x-tsz-next-creation-snapshot",
       in: "header",
@@ -1244,11 +1248,13 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       "get /admin/lexicon-next/entries/{id}/publication": [
         componentUsagesHeader,
         dialectPairsHeader,
-        formQuestionsHeader
+        formQuestionsHeader,
+        publishedSentenceTextsHeader
       ],
       "post /admin/lexicon-next/entries/{id}/publications": [
         componentUsagesHeader,
         formQuestionsHeader,
+        publishedSentenceTextsHeader,
         testRunHeader
       ],
       ...Object.fromEntries(

@@ -229,6 +229,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
           headers: {
             "x-tsz-next-dialect-pairs": "v1",
             "x-tsz-next-form-questions": "v1",
+            "x-tsz-next-published-sentence-texts": "v1",
             ...componentUsagesHeader
           }
         })
@@ -246,6 +247,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
         .post<unknown>(`${entry(id)}/publications`, input, {
           headers: {
             "x-tsz-next-form-questions": "v1",
+            "x-tsz-next-published-sentence-texts": "v1",
             ...componentUsagesHeader
           }
         })
