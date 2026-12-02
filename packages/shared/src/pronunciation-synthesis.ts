@@ -8,7 +8,8 @@ import type {
   PhonemeLocaleV3,
   SentenceSourceRangeV3,
   WordPronunciationV3,
-  Dialect
+  Dialect,
+  AudioAssetV3
 } from "@tsz/types";
 
 import { ipaWordToUps } from "./ipa-ups";
@@ -31,6 +32,17 @@ export const DEFAULT_SPELLING_SYNTHESIS: PronunciationSynthesisV3 = {
   ...EMPTY_SYNTHESIS,
   use_spelling: true
 };
+
+export function pronunciationSynthesisOrDefault(
+  row: WordPronunciationV3
+): PronunciationSynthesisV3 {
+  return (
+    row.synthesis ??
+    (row.voice_profile || row.audio_assets?.length
+      ? EMPTY_SYNTHESIS
+      : DEFAULT_SPELLING_SYNTHESIS)
+  );
+}
 
 /** Candidates may be unfinished in a draft; only the selected side is required to synthesize. */
 export function synthesisInputIssue(
@@ -838,14 +850,13 @@ export function pronunciationPlaybackSource(
       ? undefined
       : synthesisForLocale(DEFAULT_SPELLING_SYNTHESIS, locale, legacyDialect);
   if (synthesis?.source === "none") return {};
+  const accent = speechAccentGroup(locale);
+  const forAccent = (asset: AudioAssetV3) =>
+    speechAccentGroup(asset.locale) === accent;
+  const rowRecordings = pronunciation.audio_assets?.filter(forAccent);
+  const defaultRowRecording = rowRecordings?.find((asset) => asset.is_default);
   if (synthesis?.source === "upload") {
-    const assets =
-      pronunciation.audio_assets?.filter(
-        (asset) => speechAccentGroup(asset.locale) === speechAccentGroup(locale)
-      ) ?? [];
-    return {
-      assetId: (assets.find((asset) => asset.is_default) ?? assets[0])?.id
-    };
+    return { assetId: (defaultRowRecording ?? rowRecordings?.[0])?.id };
   }
   const speech = synthesis?.use_spelling
     ? spellingSpeech
@@ -853,14 +864,9 @@ export function pronunciationPlaybackSource(
   const profile = synthesis
     ? speech?.voice_profile
     : pronunciation.voice_profile;
-  const uploads = synthesis?.use_spelling
-    ? spellingSpeech?.audio_assets
-    : pronunciation.audio_assets;
-  const matchesLocale = (value: string | undefined) =>
-    speechAccentGroup(value) === speechAccentGroup(locale);
-  const recordingChoice = pronunciation.audio_assets?.some(
-    (asset) => matchesLocale(asset.locale) && asset.is_default !== undefined
-  );
+  const spellingRecordings = synthesis?.use_spelling
+    ? spellingSpeech?.audio_assets?.filter(forAccent)
+    : undefined;
   const content =
     (synthesis?.use_spelling
       ? spellingSpeechContent(spellingSpeech, speechAccentGroup(locale))
@@ -871,26 +877,25 @@ export function pronunciationPlaybackSource(
       locale,
       requireLocaleConfirmation
     );
+  const defaultSpellingRecording = spellingRecordings?.find(
+    (asset) => asset.is_default
+  );
+  const generated = savedVoiceAudioAsset(
+    !synthesis || content ? profile : undefined,
+    locale
+  );
+  // 历史录音没有默认标记时才作为最后的回退；显式取消默认的录音不参与。
+  const legacyRecording = (items?: AudioAssetV3[]) =>
+    items?.some((asset) => asset.is_default !== undefined)
+      ? undefined
+      : items?.[0]?.id;
   const assetId = synthesis?.source
-    ? savedVoiceAudioAsset(content ? profile : undefined, locale)
-    : (pronunciation.audio_assets?.find(
-        (asset) => asset.is_default && matchesLocale(asset.locale)
-      )?.id ??
-      uploads?.find((asset) => asset.is_default && matchesLocale(asset.locale))
-        ?.id ??
-      savedVoiceAudioAsset(
-        !synthesis || content ? profile : undefined,
-        locale
-      ) ??
-      (synthesis?.use_spelling
-        ? uploads?.find((asset) => matchesLocale(asset.locale))?.id
-        : undefined) ??
-      (!recordingChoice
-        ? (uploads?.find((asset) => matchesLocale(asset.locale))?.id ??
-          pronunciation.audio_assets?.find((asset) =>
-            matchesLocale(asset.locale)
-          )?.id)
-        : undefined));
+    ? (defaultSpellingRecording?.id ?? generated)
+    : (defaultRowRecording?.id ??
+      defaultSpellingRecording?.id ??
+      generated ??
+      legacyRecording(spellingRecordings) ??
+      legacyRecording(rowRecordings));
   return {
     content,
     profile,

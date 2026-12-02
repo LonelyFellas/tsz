@@ -996,6 +996,11 @@ it("final playback follows spelling/phoneme selection and retains legacy recordi
     pronunciationPlaybackSource("word", pronunciation, spelling, "en-GB", "uk")
       .assetId
   ).toBe("spelling-recording");
+  spelling.audio_assets[0]!.is_default = false;
+  expect(
+    pronunciationPlaybackSource("word", pronunciation, spelling, "en-GB", "uk")
+      .assetId
+  ).toBeUndefined();
 });
 
 it("词形总览试听读取各口音停顿，已清空的一侧不回退到历史停顿", () => {
