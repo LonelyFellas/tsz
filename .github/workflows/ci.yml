@@ -39,6 +39,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  pr-test-reuse:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    continue-on-error: true
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      reuse: ${{ steps.proof.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Look for a successful PR test run for this tree
+        id: proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci_pr_test_proof.py
+
   quality:
     # Match tshb-test's glibc; standalone contains native Node dependencies.
     runs-on: ubuntu-22.04
@@ -201,6 +223,9 @@ jobs:
           node scripts/ci-metrics.mjs run test-ci-modules --
           pnpm test:ci-modules
 
+      - name: Test PR result reuse
+        run: python3 -B -m unittest discover -s scripts -p test_ci_pr_test_proof.py
+
       - name: Test OSS test-resource cleanup boundaries
         run: python3 -B -m unittest discover -s scripts -p 'test_cleanup_test_oss.py' -v
 
@@ -219,6 +244,8 @@ jobs:
         run: bash deploy/test-runtime/test.sh
 
   unit-coverage:
+    needs: pr-test-reuse
+    if: ${{ always() && !cancelled() && needs.pr-test-reuse.outputs.reuse != 'true' }}
     name: unit-coverage (${{ matrix.module }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -276,8 +303,8 @@ jobs:
           retention-days: 1
 
   coverage-merge:
-    needs: unit-coverage
-    if: ${{ always() && !cancelled() }}
+    needs: [unit-coverage, pr-test-reuse]
+    if: ${{ always() && !cancelled() && needs.pr-test-reuse.outputs.reuse != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -317,7 +344,7 @@ jobs:
           .ci-artifacts/.ci-inventories .ci-artifacts/.vitest-reports
 
       - name: Merge coverage report
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' || github.base_ref == 'main'
         run: >-
           node scripts/ci-metrics.mjs run merge-coverage --
           pnpm exec vitest --config=vitest.config.ts
@@ -338,7 +365,8 @@ jobs:
           retention-days: 7
 
   verify:
-    needs: [quality, tooling-tests, unit-coverage, coverage-merge]
+    needs:
+      [quality, tooling-tests, unit-coverage, coverage-merge, pr-test-reuse]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -349,13 +377,26 @@ jobs:
           TOOLING_RESULT: ${{ needs['tooling-tests'].result }}
           UNIT_COVERAGE_RESULT: ${{ needs['unit-coverage'].result }}
           COVERAGE_MERGE_RESULT: ${{ needs['coverage-merge'].result }}
+          REUSE_PR_TESTS: ${{ needs.pr-test-reuse.outputs.reuse }}
         run: |
-          for result in "$QUALITY_RESULT" "$TOOLING_RESULT" "$UNIT_COVERAGE_RESULT" "$COVERAGE_MERGE_RESULT"; do
+          expected_test_result=success
+          if [ "$REUSE_PR_TESTS" = "true" ]; then
+            expected_test_result=skipped
+          fi
+          test "$UNIT_COVERAGE_RESULT" = "$expected_test_result"
+          test "$COVERAGE_MERGE_RESULT" = "$expected_test_result"
+          for result in "$QUALITY_RESULT" "$TOOLING_RESULT"; do
             if [ "$result" != "success" ]; then
               echo "verification dependency finished with: $result"
               exit 1
             fi
           done
+      # The Actions jobs API records this step's name and successful completion.
+      - name: "PR #${{ github.event.pull_request.number }} tested ${{ github.sha }}"
+        if: >-
+          github.event_name == 'pull_request' && github.base_ref == 'main' &&
+          github.event.pull_request.head.repo.id == github.event.repository.id
+        run: echo "Runtime test gates passed for $GITHUB_SHA."
 
   # 校验本次 PR 内所有提交是否符合 conventional commits(兜底本地 commit-msg 钩子被绕过的情况)。
   commitlint:
