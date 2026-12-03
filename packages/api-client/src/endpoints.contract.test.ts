@@ -846,7 +846,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "3b2b3dbae47466fa9ffe591fb025f82592932a96f53d6c736e031caba693174e"
+      "0033744cb20b4366a255f6549dfb7a0f92df1870f271266d45ad3b4dc162d94f"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -885,6 +885,17 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         $ref: "#/$defs/SpellingSpeechV3"
       });
     }
+    expect(defs.PronunciationSynthesisCandidateV3.required).not.toContain(
+      "spelling_speech"
+    );
+    expect(
+      defs.PronunciationSynthesisCandidateV3.properties.spelling_speech
+    ).toEqual({
+      $ref: "#/$defs/SpellingSpeechV3"
+    });
+    expect(defs.AdminWordV3Capabilities.required).not.toContain(
+      "reading_spelling_speech"
+    );
     expect(defs.SpellingSpeechV3.required).toEqual([
       "content",
       "voice_profile"
@@ -1212,6 +1223,10 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       ...dialectPairsHeader,
       name: "X-TSZ-Test-Run"
     };
+    const readingSpellingSpeechHeader = {
+      ...dialectPairsHeader,
+      name: "X-TSZ-Reading-Spelling-Speech"
+    };
     expect(snapshot.operationHeaders).toEqual({
       "get /wordlists/suggestions": [wordlistSourceHeader],
       "post /wordlists/import-matches": [wordlistSourceHeader],
@@ -1239,12 +1254,14 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         componentUsagesHeader,
         dialectPairsHeader,
         formQuestionsHeader,
-        publishedSentenceTextsHeader
+        publishedSentenceTextsHeader,
+        readingSpellingSpeechHeader
       ],
       "post /admin/lexicon-next/entries/{id}/publications": [
         componentUsagesHeader,
         formQuestionsHeader,
         publishedSentenceTextsHeader,
+        readingSpellingSpeechHeader,
         testRunHeader
       ],
       ...Object.fromEntries(
@@ -1321,6 +1338,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           required: true,
           schema: { type: "string" }
         })),
+        readingSpellingSpeechHeader,
         {
           name: "X-TSZ-Spelling-Accent-Content",
           in: "header",
@@ -1384,6 +1402,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
               required: false,
               schema: { type: ["string", "null"] }
             },
+            readingSpellingSpeechHeader,
             ...(operation.startsWith("get ") ? [] : [testRunHeader])
           ]
         ])
@@ -1463,7 +1482,8 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
           in: "header",
           required: false,
           schema: { type: ["string", "null"] }
-        }
+        },
+        readingSpellingSpeechHeader
       ],
       "get /admin/speech/groups": [
         {
@@ -1640,6 +1660,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
                     required: false,
                     schema: { type: ["string", "null"] }
                   },
+                  readingSpellingSpeechHeader,
                   {
                     name: "X-TSZ-Spelling-Markup",
                     in: "header",

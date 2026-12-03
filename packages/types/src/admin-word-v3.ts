@@ -64,6 +64,7 @@ export interface PronunciationSynthesisCandidateV3 {
   ipa: string;
   ups: string;
   ups_words?: UpsWordV3[] | null;
+  spelling_speech?: SpellingSpeechV3;
   ipa_speech?: SynthesisSpeechV3;
   ups_speech?: SynthesisSpeechV3;
 }
@@ -840,6 +841,7 @@ export interface AdminWordV3Capabilities {
   shared_form_contents?: boolean;
   form_content_reassignment?: boolean;
   multiple_form_spellings?: boolean;
+  reading_spelling_speech?: boolean;
 }
 
 export interface AdminWordV3 {

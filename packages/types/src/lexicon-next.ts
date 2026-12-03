@@ -265,6 +265,7 @@ export interface NextCapabilities {
   dictionary_refresh?: boolean;
   publishing: boolean;
   form_editor?: boolean;
+  reading_spelling_speech?: boolean;
   form_question_eligibility?: boolean;
   sense_groups?: boolean;
 }

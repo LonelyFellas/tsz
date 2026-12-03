@@ -99,6 +99,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       ...componentUsagesHeader,
       "x-tsz-next-definitions": "v1",
       "x-tsz-next-forms": "v1",
+      "X-TSZ-Reading-Spelling-Speech": "v1",
       "x-tsz-next-form-questions": "v1",
       "x-tsz-next-generation": "v1",
       "x-tsz-next-generation-candidates": "v1",
@@ -227,6 +228,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       http
         .get<unknown>(`${entry(id)}/publication`, {
           headers: {
+            "X-TSZ-Reading-Spelling-Speech": "v1",
             "x-tsz-next-dialect-pairs": "v1",
             "x-tsz-next-form-questions": "v1",
             "x-tsz-next-published-sentence-texts": "v1",
@@ -246,6 +248,7 @@ export function createLexiconNextEndpoints(http: HttpClient) {
       http
         .post<unknown>(`${entry(id)}/publications`, input, {
           headers: {
+            "X-TSZ-Reading-Spelling-Speech": "v1",
             "x-tsz-next-form-questions": "v1",
             "x-tsz-next-published-sentence-texts": "v1",
             ...componentUsagesHeader
