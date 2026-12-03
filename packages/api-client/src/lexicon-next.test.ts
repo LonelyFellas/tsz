@@ -751,6 +751,12 @@ describe("lexicon-next authoritative wire contract", () => {
     expect(fetch.mock.calls[0]![0]).toBe(
       `https://test.invalid/api/v1/admin/lexicon-next/entries/${entry.id}/view?target_locale=en-US&medium_locale=zh-Hant`
     );
+    const headers = new Headers(fetch.mock.calls[0]![1].headers);
+    for (const { name } of snapshot.operationHeaders[
+      "get /admin/lexicon-next/entries/{id}/view"
+    ]) {
+      expect(headers.get(name), name).toBe("v1");
+    }
     expect(snapshot.paths["/admin/lexicon-next/entries/{id}/view"]).toContain(
       "get"
     );

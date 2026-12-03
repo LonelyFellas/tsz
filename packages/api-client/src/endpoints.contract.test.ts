@@ -846,7 +846,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "dfd517ce761d6e8f41f83647bc2f0fdb331cc95f21c2d4b512e01800f2d0cb00"
+      "3b2b3dbae47466fa9ffe591fb025f82592932a96f53d6c736e031caba693174e"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -1389,29 +1389,25 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
         ])
       ),
       "get /admin/lexicon-next/entries/{id}/view": [
-        componentUsagesHeader,
-        {
-          name: "x-tsz-next-definitions",
-          in: "header",
-          required: false,
-          schema: { type: ["string", "null"] }
-        },
-        dialectPairsHeader,
-        { ...dialectPairsHeader, name: "x-tsz-next-grammar-form-links" },
-        {
-          name: "x-tsz-next-relations",
-          in: "header",
-          required: false,
-          schema: { type: ["string", "null"] }
-        },
-        { ...dialectPairsHeader, name: "x-tsz-next-sentence-associations" },
-        {
-          name: "x-tsz-next-sentence-drafts",
-          in: "header",
-          required: false,
-          schema: { type: ["string", "null"] }
-        }
-      ],
+        "component-usages",
+        "definitions",
+        "dialect-pairs",
+        "equivalents",
+        "grammar",
+        "grammar-audio",
+        "grammar-form-links",
+        "medium-ownership",
+        "relations",
+        "sense-groups",
+        "sense-metadata",
+        "sentence-associations",
+        "sentence-details",
+        "sentence-drafts",
+        "sentences"
+      ].map((capability) => ({
+        ...dialectPairsHeader,
+        name: `x-tsz-next-${capability}`
+      })),
       "get /admin/lexicon-next/capabilities": [
         componentUsagesHeader,
         { ...creationSnapshotHeader, name: "x-tsz-next-create-idempotency" },
