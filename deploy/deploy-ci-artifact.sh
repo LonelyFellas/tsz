@@ -100,6 +100,16 @@ NODE
   deploy_phase upload
   rsync -az --no-o --no-g --timeout=180 --stats -e "$DEPLOY_RSYNC_RSH" \
     "$upload/" "tshb-test:$remote_stage/"
+  if [[ "$component" = web && -n "${DEPLOY_COMPONENT_RESULT_MARKER:-}" ]]; then
+    # The composition can bind Web to a new compatible API before publication.
+    # Admin still uses the API accepted by Web.
+    deploy_phase api-contract-after-upload
+    DEPLOY_EXPECTED_API_SHA="$(node "$DEPLOY_BUILD_ROOT/deploy/check-api-contract.mjs")"
+    [[ "$DEPLOY_EXPECTED_API_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+      deploy_source_error "cannot bind the published Web to a verified API"
+      return 1
+    }
+  fi
   deploy_phase source-recheck-publish
   recheck_deploy_source "$component"
   local expected_api_sha="${DEPLOY_EXPECTED_API_SHA:-}"

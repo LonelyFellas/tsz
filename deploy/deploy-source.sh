@@ -391,13 +391,13 @@ deploy_candidate_checkpoint() {
 }
 
 deploy_component_result() {
-  local component_sha="$1"
+  local component_sha="$1" api_sha="${2:-}"
   [[ "$component_sha" =~ ^[0-9a-f]{40}$ ]] || {
     deploy_source_error "component result SHA is invalid"
     return 1
   }
   [[ -z "${DEPLOY_COMPONENT_RESULT_MARKER:-}" ]] ||
-    printf '%s\n' "$component_sha" > "$DEPLOY_COMPONENT_RESULT_MARKER"
+    printf '%s\t%s\n' "$component_sha" "$api_sha" > "$DEPLOY_COMPONENT_RESULT_MARKER"
 }
 
 prepare_deploy_source() {

@@ -31,7 +31,7 @@ run_component() {
     echo "missing accepted result for $component" >&2
     return 1
   }
-  DEPLOY_COMPONENT_ACCEPTED_SHA="$(cat "$result_marker")"
+  IFS=$'\t' read -r DEPLOY_COMPONENT_ACCEPTED_SHA DEPLOY_COMPONENT_API_SHA < "$result_marker"
 }
 
 write_remote_composition() {
@@ -57,7 +57,7 @@ on_exit() {
     fi
   elif [[ "$status" != 0 ]]; then
     if [[ -n "${DEPLOY_ACTIVE_COMPONENT:-}" ]]; then
-      node deploy/release-state.mjs transition "$state_file" failed "" "$DEPLOY_ACTIVE_COMPONENT" "" >/dev/null 2>&1 || true
+      node deploy/release-state.mjs transition "$state_file" failed "" "$DEPLOY_ACTIVE_COMPONENT" >/dev/null 2>&1 || true
     else
       node deploy/release-state.mjs transition "$state_file" failed >/dev/null 2>&1 || true
     fi
@@ -85,7 +85,12 @@ DEPLOY_ACTIVE_COMPONENT=web
 write_state transition "$state_file" web-deploying "" web
 run_component web env DEPLOY_EXPECTED_API_SHA="$web_api_sha" ./deploy/deploy-web.sh
 DEPLOY_ACTIVE_COMPONENT=""
-write_state transition "$state_file" web-accepted "" web "$DEPLOY_COMPONENT_ACCEPTED_SHA"
+web_api_sha="$DEPLOY_COMPONENT_API_SHA"
+[[ "$web_api_sha" =~ ^[0-9a-f]{40}$ ]] || {
+  echo "missing verified API for the accepted Web" >&2
+  exit 1
+}
+write_state transition "$state_file" web-accepted "$web_api_sha" web "$DEPLOY_COMPONENT_ACCEPTED_SHA"
 write_remote_composition web-accepted "$web_api_sha"
 verify_remote_composition
 
