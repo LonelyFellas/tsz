@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/lexicon-view-negotiation-api/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-03T05:46:45.635Z",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/zentao-286-spelling-audio/docs/openapi.json",
+  "_generatedAt": "2026-12-03T14:08:19.882Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -420,6 +420,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Reading-Spelling-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
       }
     ],
     "post /admin/lexicon-next/detections": [
@@ -474,6 +480,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Reading-Spelling-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "X-TSZ-Test-Run",
         "in": "header",
         "required": false,
@@ -522,6 +534,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Reading-Spelling-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
       }
     ],
     "put /admin/lexicon-next/entries/{id}": [
@@ -563,6 +581,12 @@
       },
       {
         "name": "x-tsz-next-sentence-drafts",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Reading-Spelling-Speech",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -650,6 +674,12 @@
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Reading-Spelling-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
       }
     ],
     "post /admin/lexicon-next/entries/{id}/publications": [
@@ -667,6 +697,12 @@
       },
       {
         "name": "x-tsz-next-published-sentence-texts",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Reading-Spelling-Speech",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -952,6 +988,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Reading-Spelling-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
         "required": false,
@@ -1028,6 +1070,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Reading-Spelling-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
         "required": false,
@@ -1096,6 +1144,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Reading-Spelling-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
         "required": false,
@@ -1153,6 +1207,12 @@
       },
       {
         "name": "X-TSZ-Phoneme-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Reading-Spelling-Speech",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -1226,6 +1286,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Reading-Spelling-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
         "required": false,
@@ -1286,6 +1352,12 @@
         "in": "header",
         "required": true,
         "schema": { "type": "string" }
+      },
+      {
+        "name": "X-TSZ-Reading-Spelling-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
       },
       {
         "name": "X-TSZ-Sentence-Formatting",
@@ -1351,6 +1423,12 @@
       },
       {
         "name": "X-TSZ-Phoneme-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Reading-Spelling-Speech",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -1424,6 +1502,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Reading-Spelling-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
         "required": false,
@@ -1481,6 +1565,12 @@
       },
       {
         "name": "X-TSZ-Phoneme-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Reading-Spelling-Speech",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -1554,6 +1644,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Reading-Spelling-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
         "required": false,
@@ -1617,6 +1713,12 @@
       },
       {
         "name": "X-TSZ-Phoneme-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Reading-Spelling-Speech",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -1690,6 +1792,12 @@
         "schema": { "type": ["string", "null"] }
       },
       {
+        "name": "X-TSZ-Reading-Spelling-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
         "name": "X-TSZ-Sentence-Formatting",
         "in": "header",
         "required": false,
@@ -1747,6 +1855,12 @@
       },
       {
         "name": "X-TSZ-Phoneme-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Reading-Spelling-Speech",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -1829,6 +1943,12 @@
       },
       {
         "name": "X-TSZ-Phoneme-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      },
+      {
+        "name": "X-TSZ-Reading-Spelling-Speech",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -10488,6 +10608,7 @@
         "source": {
           "$ref": "#/components/schemas/PronunciationSpeechSourceV3"
         },
+        "spelling_speech": { "$ref": "#/components/schemas/SpellingSpeechV3" },
         "ups": { "type": "string", "maxLength": 1600 },
         "ups_speech": { "$ref": "#/components/schemas/SynthesisSpeechV3" },
         "ups_words": {

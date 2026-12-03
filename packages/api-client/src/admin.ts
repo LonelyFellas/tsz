@@ -138,6 +138,7 @@ const SPELLING_MARKUP_HEADERS = {
   "X-TSZ-Spelling-Speech": "v1",
   "X-TSZ-Spelling-Accent-Content": "v1",
   "X-TSZ-Phoneme-Speech": "v1",
+  "X-TSZ-Reading-Spelling-Speech": "v1",
   "X-TSZ-Voice-Versions": "v6",
   "X-TSZ-Voice-Locales": "v1",
   "X-TSZ-Voice-Models": "v1",

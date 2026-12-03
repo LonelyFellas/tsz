@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/lexicon-view-negotiation-api/tsz-rust/docs/openapi.json",
-  "_source_sha256": "3b2b3dbae47466fa9ffe591fb025f82592932a96f53d6c736e031caba693174e",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/zentao-286-spelling-audio/docs/openapi.json",
+  "_source_sha256": "0033744cb20b4366a255f6549dfb7a0f92df1870f271266d45ad3b4dc162d94f",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -533,6 +533,7 @@
           "$ref": "#/$defs/PronunciationNormalizationVersionV3"
         },
         "publication": { "$ref": "#/$defs/V3PublicationCapability" },
+        "reading_spelling_speech": { "type": "boolean" },
         "sense_component_usages": { "type": "boolean" },
         "sentence_associations": { "type": "boolean" },
         "shared_form_contents": { "type": "boolean" },
@@ -3973,6 +3974,7 @@
         "manual_drafts": { "type": "boolean" },
         "medium_ownership": { "type": "boolean" },
         "publishing": { "type": "boolean" },
+        "reading_spelling_speech": { "type": "boolean" },
         "relations": { "type": "boolean" },
         "schema_version": { "type": "integer", "maximum": 1, "minimum": 1 },
         "section_generation_candidates": { "type": "boolean" },
@@ -5669,6 +5671,7 @@
         "ipa": { "type": "string", "maxLength": 200 },
         "ipa_speech": { "$ref": "#/$defs/SynthesisSpeechV3" },
         "source": { "$ref": "#/$defs/PronunciationSpeechSourceV3" },
+        "spelling_speech": { "$ref": "#/$defs/SpellingSpeechV3" },
         "ups": { "type": "string", "maxLength": 1600 },
         "ups_speech": { "$ref": "#/$defs/SynthesisSpeechV3" },
         "ups_words": {

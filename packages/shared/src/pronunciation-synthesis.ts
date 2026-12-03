@@ -858,18 +858,21 @@ export function pronunciationPlaybackSource(
   if (synthesis?.source === "upload") {
     return { assetId: (defaultRowRecording ?? rowRecordings?.[0])?.id };
   }
+  const effectiveSpellingSpeech =
+    pronunciation.synthesis?.[accent === "uk" ? "uk" : "us"]?.spelling_speech ??
+    spellingSpeech;
   const speech = synthesis?.use_spelling
-    ? spellingSpeech
+    ? effectiveSpellingSpeech
     : pronunciationSynthesisSpeech(synthesis, locale);
   const profile = synthesis
     ? speech?.voice_profile
     : pronunciation.voice_profile;
   const spellingRecordings = synthesis?.use_spelling
-    ? spellingSpeech?.audio_assets?.filter(forAccent)
+    ? effectiveSpellingSpeech?.audio_assets?.filter(forAccent)
     : undefined;
   const content =
     (synthesis?.use_spelling
-      ? spellingSpeechContent(spellingSpeech, speechAccentGroup(locale))
+      ? spellingSpeechContent(effectiveSpellingSpeech, accent)
       : undefined) ??
     pronunciationSynthesisContent(
       spelling,
