@@ -105,6 +105,62 @@ describe("语雀统一音标规则", () => {
   });
 
   it.each([
+    ["praying", "ˈpreɪɪŋ", "ˈpreɪʲɪŋ"],
+    ["dirtiest", "ˈdɜːti.ɪst", "ˈdɜːtɪʲ.ɪst"],
+    ["being", "ˈbiːɪŋ", "ˈbiːʲɪŋ"],
+    ["influence", "ˈɪnfluəns", "ˈɪnfluʷəns"],
+    ["doing", "ˈduː.ɪŋ", "ˈduːʷ.ɪŋ"],
+    ["tour", "tʊʷə", "tʊʷə"]
+  ])(
+    "仅在 %s 的实际发音中预标元音过渡，保留音节边界",
+    (word, input, actual) => {
+      for (const dialect of ["uk", "us", "common"] as const) {
+        expect(convertDictionaryToUnified(input, word, dialect)).toMatchObject({
+          ok: true,
+          value: actual
+        });
+      }
+    }
+  );
+
+  it("只为英式 drawing 预标 ʳ，语音合成始终读取字典音标", () => {
+    const input = "ˈdrɔːɪŋ";
+    for (const dialect of ["uk", "us", "common"] as const) {
+      expect(
+        convertDictionaryToUnified(input, "drawing", dialect)
+      ).toMatchObject({
+        ok: true,
+        value: dialect === "uk" ? "ˈdrɔːʳɪŋ" : input
+      });
+    }
+    for (const [word, source, azure] of [
+      ["praying", "ˈpreɪɪŋ", "ˈpɹeɪɪŋ"],
+      ["doing", "ˈduːɪŋ", "ˈduːɪŋ"],
+      ["drawing", input, "ˈdɹɔːɪŋ"]
+    ] as const) {
+      expect(convertDictionaryToAzureIpa(source, word, "en-GB")).toMatchObject({
+        ok: true,
+        value: azure
+      });
+    }
+  });
+
+  it("整条发音达到保存长度上限时省略剩余的滑音候选", () => {
+    const word = "ˈbiːɪŋ";
+    const spelling = Array(28).fill("being").join(" ");
+    const input = Array(28).fill(word).join(" ");
+    const expected = [
+      ...Array(5).fill("ˈbiːʲɪŋ"),
+      ...Array(23).fill(word)
+    ].join(" ");
+    expect(convertDictionaryToUnified(input, spelling, "uk")).toMatchObject({
+      ok: true,
+      value: expected
+    });
+    expect(Array.from(expected)).toHaveLength(200);
+  });
+
+  it.each([
     ["uk", "en-GB", "ði ə.ˈkjuːzd"],
     ["us", "en-US", "ði ə.ˈkjuzd"]
   ] as const)(

@@ -8,6 +8,8 @@ type Conversion =
   | { ok: true; value: string; notices: string[] }
   | { ok: false; message: string };
 
+const MAX_PHONETIC_CODEPOINTS = 200;
+
 export function stripPhoneticDelimiters(input: string): string {
   const value = input.trim();
   return /^(?:\/[^/]*\/|\[[^\[\]]*\])$/u.test(value)
@@ -217,7 +219,7 @@ function convertDictionary(
       : dictionaryReading
   );
   if (!source) return { ok: false, message: "请先填写字典音标" };
-  if (Array.from(source).length > 200)
+  if (Array.from(source).length > MAX_PHONETIC_CODEPOINTS)
     return { ok: false, message: "字典音标最多 200 个字符" };
   if (!spelling.trim()) return { ok: false, message: "请先填写词形拼写" };
   const words = spelling.trim().toLowerCase().split(/\s+/u);
@@ -323,7 +325,23 @@ export function convertDictionaryToUnified(
   dialect: Dialect,
   style: PronunciationStyle = "normal"
 ): Conversion {
-  return convertDictionary(input, spelling, dialect, style, "actual");
+  const result = convertDictionary(input, spelling, dialect, style, "actual");
+  if (!result.ok) return result;
+  // Optional glides share the save limit for the entire reading, including spaces.
+  let remainingGlides =
+    MAX_PHONETIC_CODEPOINTS - Array.from(result.value).length;
+  if (remainingGlides <= 0) return result;
+  const value = result.value.replace(
+    /(?:ɪ|iː|ʊ|uː?|ɔː)(?=[.ˈˌ]*[aɑæʌɔəɛeɪɒʊuioɜɚɝ])/gu,
+    (vowel) => {
+      if (remainingGlides === 0 || (vowel === "ɔː" && dialect !== "uk"))
+        return vowel;
+      remainingGlides -= 1;
+      if (vowel === "ɔː") return "ɔːʳ";
+      return vowel + (vowel === "ɪ" || vowel === "iː" ? "ʲ" : "ʷ");
+    }
+  );
+  return { ...result, value };
 }
 
 export function convertDictionaryToAzureIpaSource(
