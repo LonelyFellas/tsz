@@ -190,7 +190,7 @@ test("W03: coverage merge downloads, picks latest attempts, validates and merges
   const { jobs } = await workflowFixture();
   const block = jobs.get("coverage-merge");
   assert.ok(block);
-  assert.match(block, /needs: unit-coverage/);
+  assert.match(block, /needs: \[unit-coverage, pr-test-reuse\]/);
   assert.match(block, /always\(\).*![ ]*cancelled\(\)/);
   assert.match(block, /actions\/download-artifact@v8/);
   assert.match(block, /pattern: vitest-blob-\*/);
@@ -203,7 +203,7 @@ test("W03: coverage merge downloads, picks latest attempts, validates and merges
   assert.match(block, /--merge-reports=.*--coverage/);
   assert.match(
     block,
-    /- name: Merge coverage report\n        if: github\.event_name != 'pull_request'/
+    /- name: Merge coverage report\n        if: github\.event_name != 'pull_request' \|\| github\.base_ref == 'main'/
   );
 });
 
@@ -215,7 +215,8 @@ test("W04: verify is a fail-closed stable summary", async () => {
     "quality",
     "tooling-tests",
     "unit-coverage",
-    "coverage-merge"
+    "coverage-merge",
+    "pr-test-reuse"
   ]) {
     assert.match(block, new RegExp(dependency));
   }
@@ -223,6 +224,33 @@ test("W04: verify is a fail-closed stable summary", async () => {
   assert.match(block, /QUALITY_RESULT/);
   assert.match(block, /COVERAGE_MERGE_RESULT/);
   assert.match(block, /!= "success"/);
+});
+
+test("only verified PR tests can replace the main coverage jobs", async () => {
+  const { jobs } = await workflowFixture();
+  assert.match(
+    jobs.get("pr-test-reuse"),
+    /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'/
+  );
+  for (const job of ["unit-coverage", "coverage-merge"]) {
+    assert.match(
+      jobs.get(job),
+      /needs\.pr-test-reuse\.outputs\.reuse != 'true'/
+    );
+  }
+  const verify = jobs.get("verify");
+  assert.match(
+    verify,
+    /REUSE_PR_TESTS: \$\{\{ needs\.pr-test-reuse\.outputs\.reuse \}\}/
+  );
+  assert.match(
+    verify,
+    /test "\$UNIT_COVERAGE_RESULT" = "\$expected_test_result"/
+  );
+  assert.match(
+    verify,
+    /test "\$COVERAGE_MERGE_RESULT" = "\$expected_test_result"/
+  );
 });
 
 test("pinned API compatibility runs before other tooling checks without deployment credentials", async () => {
