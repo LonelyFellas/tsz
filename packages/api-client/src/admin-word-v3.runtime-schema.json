@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/lexicon-published-sentence-visibility/docs/openapi.json",
-  "_source_sha256": "69fda37b2d7e9440f9825f5ab9a66701542504b2a9d18aa69bcf61a14d95c2ee",
+  "_source": "/Users/darwish/.codex/worktrees/lexicon-stop-legacy-sources/tsz-rust/docs/openapi.json",
+  "_source_sha256": "dfd517ce761d6e8f41f83647bc2f0fdb331cc95f21c2d4b512e01800f2d0cb00",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
