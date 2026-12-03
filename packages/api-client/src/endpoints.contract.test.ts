@@ -27,7 +27,6 @@ const IDEMPOTENT_LEXICON_OPERATIONS = [
   "post /admin/lexicon/sentences/{id}/publications/{publication_id}/rollback",
   "post /admin/lexicon/sentences/{id}/withdraw",
   "post /admin/lexicon/sentences/{id}/restore",
-  "post /admin/lexicon/entries",
   "post /admin/lexicon/entries/archive-batch",
   "post /admin/lexicon/entries/delete-batch",
   "post /admin/lexicon/entries/restore-batch",
@@ -43,7 +42,6 @@ const SPELLING_MARKUP_OPERATIONS: readonly string[] = [
   "get /admin/lexicon/entries/{id}",
   "get /admin/lexicon/entries/{id}/publications",
   "get /admin/lexicon/entries/{id}/publications/{publication_id}",
-  "post /admin/lexicon/entries",
   "put /admin/lexicon/entries/{id}/steps/forms",
   "put /admin/lexicon/entries/{id}/steps/meanings",
   "post /admin/lexicon/entries/{id}/publications",
@@ -542,8 +540,8 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
       [
         "post /admin/lexicon/entries",
         "CreateAdminWordV3Input",
-        "201",
-        "AdminWordV3Envelope"
+        "410",
+        "ProblemDetails"
       ],
       [
         "get /admin/lexicon/entries/{id}",
@@ -659,15 +657,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     const problemStatuses: Record<C1Operation, readonly string[]> = {
       "post /admin/lexicon/detections": ["400", "401", "403", "422", "503"],
       "get /admin/lexicon/entries": ["400", "401", "403", "422", "500"],
-      "post /admin/lexicon/entries": [
-        "400",
-        "401",
-        "403",
-        "409",
-        "410",
-        "422",
-        "503"
-      ],
+      "post /admin/lexicon/entries": ["401", "403"],
       "get /admin/lexicon/entries/{id}": [
         "400",
         "401",
@@ -856,7 +846,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "ad704de3ea4d2e98a1f11865c9bb509a2c8b24d54f1942dce8719cc28913eb8b"
+      "3b2b3dbae47466fa9ffe591fb025f82592932a96f53d6c736e031caba693174e"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");

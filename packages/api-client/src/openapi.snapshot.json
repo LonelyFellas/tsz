@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
   "_source": "/Users/darwish/.codex/worktrees/lexicon-view-negotiation-api/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-03T05:19:58.310Z",
+  "_generatedAt": "2026-12-03T05:46:45.635Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -915,74 +915,6 @@
     "get /admin/lexicon/audio-assets/{id}/url": [
       {
         "name": "X-TSZ-Test-Run",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      }
-    ],
-    "post /admin/lexicon/entries": [
-      {
-        "name": "Idempotency-Key",
-        "in": "header",
-        "required": true,
-        "schema": { "type": "string", "format": "uuid" }
-      },
-      {
-        "name": "X-TSZ-Form-Content-Reassignment",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "X-TSZ-Form-Contents",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "X-TSZ-Multiple-Spellings",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "X-TSZ-Phoneme-Speech",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "X-TSZ-Sentence-Formatting",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "X-TSZ-Spelling-Accent-Content",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "X-TSZ-Spelling-Markup",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "X-TSZ-Spelling-Speech",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "X-TSZ-Voice-Models",
-        "in": "header",
-        "required": false,
-        "schema": { "type": ["string", "null"] }
-      },
-      {
-        "name": "X-TSZ-Voice-Versions",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -4210,14 +4142,9 @@
     "post /admin/lexicon/entries": {
       "request": { "$ref": "#/components/schemas/CreateAdminWordV3Input" },
       "responses": {
-        "201": { "$ref": "#/components/schemas/AdminWordV3Envelope" },
-        "400": { "$ref": "#/components/schemas/ProblemDetails" },
         "401": { "$ref": "#/components/schemas/ProblemDetails" },
         "403": { "$ref": "#/components/schemas/ProblemDetails" },
-        "409": { "$ref": "#/components/schemas/ProblemDetails" },
-        "410": { "$ref": "#/components/schemas/ProblemDetails" },
-        "422": { "$ref": "#/components/schemas/ProblemDetails" },
-        "503": { "$ref": "#/components/schemas/ProblemDetails" }
+        "410": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
     "post /admin/lexicon/entries/archive-batch": {
