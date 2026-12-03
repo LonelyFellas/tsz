@@ -17,6 +17,8 @@ import { test } from "node:test";
 import { buildConfig, packRelease } from "./release-artifact.mjs";
 
 const sha = "a".repeat(40);
+const originalApi = "d".repeat(40);
+const updatedApi = "e".repeat(40);
 const identity = {
   repository: "LonelyFellas/tsz",
   sha,
@@ -105,6 +107,17 @@ async function run(component, scenario, approved = true) {
     );
     const log = join(root, "calls");
     const phase = join(root, "phase");
+    if (scenario.startsWith("api-changed")) {
+      await writeFile(
+        join(root, "deploy/check-api-contract.mjs"),
+        `import { appendFileSync, existsSync } from "node:fs";
+          appendFileSync(${JSON.stringify(log)}, "check API contract\\n");
+          if (!existsSync(${JSON.stringify(phase)})) throw new Error("checked before upload");
+          if (${scenario === "api-changed-incompatible"}) throw new Error("incompatible API");
+          console.log(${JSON.stringify(updatedApi)});
+        `
+      );
+    }
     const script = async (name, body) =>
       writeFile(join(bin, name), `#!/bin/bash\nset -euo pipefail\n${body}\n`, {
         mode: 0o755
@@ -158,7 +171,11 @@ async function run(component, scenario, approved = true) {
           [[ '${scenario}' != ssh-failure ]] || exit 255
           if [[ '${scenario}' = node-mismatch ]]; then echo v0.0.0; else echo '${process.version}'; fi ;;
         *'mktemp -d '*) echo /opt/tsz-release-stage.ABC123 ;;
-        *publish-compatible.sh*) [[ '${scenario}' != publish-failure ]] || exit 42 ;;
+        *publish-compatible.sh*)
+          [[ '${scenario}' != publish-failure ]] || exit 42
+          if [[ '${scenario}' = api-changed* ]]; then
+            [[ "$*" = *"'${updatedApi}'"* ]] || { echo 'API changed during upload' >&2; exit 1; }
+          fi ;;
         *'rm -rf '*) [[ '${scenario}' != cleanup-failure ]] || exit 37 ;;
         *'-O exit '*) ;;
         *) exit 92 ;;
@@ -169,6 +186,7 @@ async function run(component, scenario, approved = true) {
       `printf 'rsync %s\n' "$*" >> '${log}'
       [[ '${scenario}' != upload-failure ]] || exit 23
       [[ '${scenario}' != *-upload ]] || touch '${phase}'
+      [[ '${scenario}' != api-changed* ]] || touch '${phase}'
       args=("$@"); count=\${#args[@]}
       cp -R "\${args[count-2]}" '${root}/uploaded'
       if [[ '${component}' = web ]]; then
@@ -183,8 +201,11 @@ async function run(component, scenario, approved = true) {
         DEPLOY_EXPECTED_SHA: sha,
         DEPLOY_EXPECTED_CI_RUN_ID: "123",
         DEPLOY_EXPECTED_CI_RUN_ATTEMPT: "1",
-        DEPLOY_EXPECTED_API_SHA: "d".repeat(40)
+        DEPLOY_EXPECTED_API_SHA: originalApi
       });
+    const resultMarker = join(root, "component-result");
+    if (scenario.startsWith("api-changed"))
+      env.DEPLOY_COMPONENT_RESULT_MARKER = resultMarker;
     if (scenario === "stale" || scenario === "auto-stale")
       env.DEPLOY_EXPECTED_SHA = "c".repeat(40);
     if (scenario === "auto-config") env.DEPLOY_AUTO_CONFIG = "1";
@@ -202,6 +223,7 @@ async function run(component, scenario, approved = true) {
       ...result,
       calls: await readFile(log, "utf8").catch(() => ""),
       summary: await readFile(env.GITHUB_STEP_SUMMARY, "utf8").catch(() => ""),
+      accepted: await readFile(resultMarker, "utf8").catch(() => ""),
       uploaded: await readdir(join(root, "uploaded")).catch(() => []),
       uploadMode: await stat(join(root, "uploaded"))
         .then((value) => value.mode & 0o777)
@@ -377,6 +399,26 @@ for (const [scenario, phase, status] of [
     }
   });
 }
+
+test("Web checks the API that became active during upload and publishes those staged bytes", async () => {
+  const result = await run("web", "api-changed-compatible");
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.calls, /rsync .*\ncheck API contract\n/);
+  assert.match(
+    result.calls,
+    new RegExp(`publish-compatible.sh.*${updatedApi}`)
+  );
+  assert.equal(result.accepted, `${sha}\t${updatedApi}\n`);
+  assert.equal(result.calls.match(/^rsync /gm)?.length, 1);
+});
+
+test("Web leaves the staged package unpublished when the API changes incompatibly", async () => {
+  const result = await run("web", "api-changed-incompatible");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /incompatible API/);
+  assert.doesNotMatch(result.calls, /publish-compatible.sh|rm -rf/);
+  assert.equal(result.accepted, "");
+});
 
 test("a component reuses the CI socket without closing another component's connection", async () => {
   const result = await run("admin", "shared-ssh");

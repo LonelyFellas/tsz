@@ -13,6 +13,13 @@ flock -n 8 || { echo 'Cross-component deployment lock is busy' >&2; exit 1; }
 [[ ! -e /opt/tsz-rust/deploy.lock ]] || { echo 'API deployment is active' >&2; exit 1; }
 if [[ -n "$expected_api_sha" ]]; then
   active_api="$(/usr/bin/node "$stage/active-api.mjs")"
-  /usr/bin/node -e 'const manifest=JSON.parse(process.argv[1]); if (manifest.source.git_sha !== process.argv[2]) process.exit(1)'     "$active_api" "$expected_api_sha"
+  /usr/bin/node -e '
+    const actual = JSON.parse(process.argv[1]).source.git_sha;
+    const expected = process.argv[2];
+    if (actual !== expected) {
+      console.error(`Active API changed before publication: expected ${expected}, got ${actual}`);
+      process.exit(1);
+    }
+  ' "$active_api" "$expected_api_sha"
 fi
 bash "$stage/publish-release.sh" "$stage" "$component"
