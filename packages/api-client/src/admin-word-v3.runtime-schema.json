@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/handwriting-spelling/docs/openapi.json",
-  "_source_sha256": "4b9ce16558ab11071d15cc5bcfc796d09246f245422ab9192bbf424e7210c298",
+  "_source": "/Users/darwish/.codex/worktrees/forms-publication-audio/tsz-rust/docs/openapi.json",
+  "_source_sha256": "3e0abfc995d358ab03e06a0830e089ea9473595ddee1748acc0c26db3dbc581e",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -4681,7 +4681,8 @@
       "required": ["base_revision", "base_lifecycle_revision"],
       "properties": {
         "base_lifecycle_revision": { "type": "integer", "minimum": 1 },
-        "base_revision": { "type": "integer", "minimum": 1 }
+        "base_revision": { "type": "integer", "minimum": 1 },
+        "poll_only": { "type": "boolean" }
       },
       "additionalProperties": false
     },

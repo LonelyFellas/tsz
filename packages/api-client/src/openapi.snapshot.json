@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/handwriting-spelling/docs/openapi.json",
-  "_generatedAt": "2026-12-04T10:09:21.637Z",
+  "_source": "/Users/darwish/.codex/worktrees/forms-publication-audio/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-04T14:06:00.753Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -678,6 +678,14 @@
       },
       {
         "name": "X-TSZ-Reading-Spelling-Speech",
+        "in": "header",
+        "required": false,
+        "schema": { "type": ["string", "null"] }
+      }
+    ],
+    "post /admin/lexicon-next/entries/{id}/publication-preview": [
+      {
+        "name": "X-TSZ-Test-Run",
         "in": "header",
         "required": false,
         "schema": { "type": ["string", "null"] }
@@ -10201,7 +10209,11 @@
           "format": "int64",
           "minimum": 1
         },
-        "base_revision": { "type": "integer", "format": "int64", "minimum": 1 }
+        "base_revision": { "type": "integer", "format": "int64", "minimum": 1 },
+        "poll_only": {
+          "type": "boolean",
+          "description": "Read a check already requested for this revision without starting or retrying synthesis."
+        }
       },
       "additionalProperties": false
     },
