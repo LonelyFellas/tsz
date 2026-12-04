@@ -59,21 +59,11 @@ reject_ignored_build_env() {
     deploy_source_error "build root is required"
     return 1
   }
-  local candidates=()
-  case "$component" in
-    web)
-      candidates=(apps/web/.env apps/web/.env.local apps/web/.env.production.local)
-      ;;
-    admin)
-      candidates=(
-        apps/admin/.env
-        apps/admin/.env.local
-        apps/admin/.env.test
-        apps/admin/.env.test.local
-      )
-      ;;
-    *) deploy_source_error "component must be web or admin"; return 1 ;;
-  esac
+  [[ "$component" = web ]] || {
+    deploy_source_error "Web repository can only publish Web"
+    return 1
+  }
+  local candidates=(apps/web/.env apps/web/.env.local apps/web/.env.production.local)
   local candidate
   for candidate in "${candidates[@]}"; do
     if [[ -e "$root/$candidate" || -L "$root/$candidate" ]]; then
@@ -402,10 +392,10 @@ deploy_component_result() {
 
 prepare_deploy_source() {
   local component="$1"
-  case "$component" in
-    web | admin) ;;
-    *) deploy_source_error "component must be web or admin"; return 1 ;;
-  esac
+  [[ "$component" = web ]] || {
+    deploy_source_error "Web repository can only publish Web"
+    return 1
+  }
   command -v gh >/dev/null 2>&1 || {
     deploy_source_error "gh is required to prove the exact CI run"
     return 1

@@ -133,6 +133,7 @@ prepare_deploy_source web
 [[ "$DEPLOY_CI_RUN_ID" = 123456789 ]] || fail "S01 run id"
 
 expect_failure "S01 unknown component" prepare_deploy_source api
+expect_rejection "S01 Admin cannot publish from Web" "*only publish Web*" prepare_deploy_source admin
 
 # S02 工作区状态只提醒不拒绝——产物来自 git 对象，脏工作区影响不到它。
 export FAKE_GIT_STATUS="dirty"
@@ -200,10 +201,10 @@ expect_rejection "S05 target still missing after fetch" '*still missing after fe
 export FAKE_MISSING_COMMIT=0
 prepare_deploy_source web >/dev/null
 
-# S06 部署场景仍然 fail-closed：构建树里出现 Next/Vite 会读的 ignored .env* 一律拒绝，
+# S06 部署场景仍然 fail-closed：构建树里出现 Next 会读的 ignored .env* 一律拒绝，
 # helper 与两个入口(prepare_deploy_tools/recheck)都要拒，光锁 helper 挡不住入口漏调。
 polluted="$test_dir/polluted"
-mkdir -p "$polluted/apps/web" "$polluted/apps/admin"
+mkdir -p "$polluted/apps/web"
 : >"$polluted/apps/web/.env.local"
 expect_rejection "S06 ignored Next environment" \
   '*ignored build environment file exists: *apps/web/.env.local*' \
@@ -220,13 +221,6 @@ expect_rejection "S06 build tree rejects Next environment" \
 remove_deploy_build_tree || fail "S06 cleanup"
 DEPLOY_BUILD_ROOT=""
 
-rm "$polluted/apps/web/.env.local"
-: >"$polluted/apps/admin/.env.test"
-expect_rejection "S06 build tree rejects Vite environment" \
-  "*ignored build environment file exists: ${DEPLOY_BUILD_ROOT_PREFIX}*/apps/admin/.env.test*" \
-  prepare_deploy_tools admin
-remove_deploy_build_tree || fail "S06 cleanup"
-DEPLOY_BUILD_ROOT=""
 export FAKE_ARCHIVE_DIR="$clean_archive"
 
 # 构建树事后被污染，写服务器前的 recheck 也必须拒绝。

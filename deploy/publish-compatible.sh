@@ -6,7 +6,7 @@ stage="$1"
 component="$2"
 expected_api_sha="$3"
 [[ "$stage" =~ ^/opt/tsz-release-stage\.[a-zA-Z0-9]{6}$ ]]
-[[ "$component" = web || "$component" = admin ]]
+[[ "$component" = web ]]
 [[ -z "$expected_api_sha" || "$expected_api_sha" =~ ^[0-9a-f]{40}$ ]]
 exec 8>/opt/tsz-cross-deploy.lock
 flock -n 8 || { echo 'Cross-component deployment lock is busy' >&2; exit 1; }
