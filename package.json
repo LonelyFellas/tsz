@@ -40,7 +40,7 @@
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@tsz/config": "workspace:*",
-    "@types/node": "^24.19.2",
+    "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^4.1.12",
     "lefthook": "^2.1.10",
     "prettier": "^3.9.10",
