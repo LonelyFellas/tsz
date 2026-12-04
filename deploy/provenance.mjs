@@ -17,25 +17,26 @@ import { pathToFileURL } from "node:url";
 const WEB_ROUTE_CACHE = "apps/web/.next/server/route-cache";
 const LEGACY_WEB_EXCLUDED_PATHS = ["apps/web/.next/cache"];
 
+const FRONTEND_REPOSITORIES = ["Nyaapet/tsz", "LonelyFellas/tsz"];
 const COMPONENTS = {
   web: {
     kind: "directory",
     path: "/opt/tsz-releases/web/current",
     legacyPath: "/opt/tsz-web",
-    repository: "LonelyFellas/tsz",
+    repositories: FRONTEND_REPOSITORIES,
     excludedPaths: [...LEGACY_WEB_EXCLUDED_PATHS, WEB_ROUTE_CACHE]
   },
   admin: {
     kind: "directory",
     path: "/opt/tsz-releases/admin/current",
     legacyPath: "/opt/tsz-admin/dist",
-    repository: "LonelyFellas/tsz",
+    repositories: ["Nyaapet/tsz-admin", ...FRONTEND_REPOSITORIES],
     excludedPaths: []
   },
   api: {
     kind: "file",
     path: "/opt/tsz-rust/target/release/tsz-rust",
-    repository: "LonelyFellas/tsz-rust",
+    repositories: ["Nyaapet/tsz-rust", "LonelyFellas/tsz-rust"],
     excludedPaths: []
   }
 };
@@ -100,7 +101,7 @@ export function validateManifest(manifest, { allowCandidate = false } = {}) {
   if (!REPOSITORY_PATTERN.test(manifest.source.repository)) {
     fail("source.repository is invalid");
   }
-  if (manifest.source.repository !== componentConfig.repository) {
+  if (!componentConfig.repositories.includes(manifest.source.repository)) {
     fail("source.repository does not match component");
   }
   if (!SHA_PATTERN.test(manifest.source.git_sha))

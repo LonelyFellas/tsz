@@ -320,7 +320,7 @@ deploy_candidate_current() {
   local remote_sha origin_url repository record latest_id status conclusion url latest_attempt record_sha branch extra
   origin_url="$(git remote get-url origin)" || return 1
   repository="$(deploy_github_repository "$origin_url")" || return 1
-  [[ "$repository" = LonelyFellas/tsz ]] || { deploy_source_error 'automatic candidate repository mismatch'; return 1; }
+  [[ "$repository" = Nyaapet/tsz || "$repository" = LonelyFellas/tsz ]] || { deploy_source_error 'automatic candidate repository mismatch'; return 1; }
   remote_sha="$(deploy_remote_main_sha)" || { deploy_source_error 'cannot read origin/main for candidate check'; return 1; }
   [[ "$remote_sha" =~ ^[0-9a-f]{40}$ ]] || { deploy_source_error 'invalid origin/main for candidate check'; return 1; }
   DEPLOY_CANDIDATE_MAIN_SHA="$remote_sha"

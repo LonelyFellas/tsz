@@ -1,6 +1,5 @@
 import readerStyles from "./reader.css?raw";
 import { describe, expect, it } from "vitest";
-import stylesSource from "./styles.css?raw";
 
 const sources = import.meta.glob("./**/*.{ts,tsx}", {
   eager: true,
@@ -69,18 +68,13 @@ describe("package boundaries", () => {
     expect(violations).toEqual([]);
   });
 
-  it("resolves every public entry and stays free of rich-text editor deps", async () => {
-    const [root, core, reader, editor] = await Promise.all([
-      import("./index"),
+  it("resolves the core and reader entries without rich-text editor dependencies", async () => {
+    const [core, reader] = await Promise.all([
       import("./core/index"),
-      import("./reader/index"),
-      import("./editor/index")
+      import("./reader/index")
     ]);
-    expect(root.VoiceEditor).toBeTypeOf("function");
     expect(core.toRichTextV2).toBeTypeOf("function");
     expect(reader.RichTextReadOnly).toBeTypeOf("function");
-    expect(editor.VoiceEditor).toBeTypeOf("function");
-    expect(stylesSource).toBeTypeOf("string");
 
     // 标注工具形态不需要富文本编辑器：整个包都不应再出现 tiptap 依赖。
     expect(

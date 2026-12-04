@@ -25,6 +25,7 @@
     "smoke": "node scripts/smoke-endpoints.mjs"
   },
   "dependencies": {
+    "@nyaapet/tsz-frontend-core": "workspace:*",
     "@tsz/types": "workspace:*"
   },
   "devDependencies": {

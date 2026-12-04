@@ -18,7 +18,8 @@ concurrency:
 jobs:
   deploy:
     if: >-
-      github.repository == 'LonelyFellas/tsz' &&
+      github.repository_id == '1276676173' &&
+      github.event.workflow_run.head_repository.id == github.event.repository.id &&
       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.conclusion == 'success'
@@ -31,6 +32,7 @@ jobs:
           # may predate the gate entirely; eligible candidates must match below.
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Check deployment candidate
         id: candidate
@@ -53,7 +55,7 @@ jobs:
 
       - name: Install contract generator dependencies
         if: steps.candidate.outputs.current == 'true'
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Configure SSH
         if: steps.candidate.outputs.current == 'true'
@@ -63,9 +65,15 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.TSHB_TEST_SSH_KEY }}
           DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.TSHB_TEST_SSH_KNOWN_HOSTS }}
         run: |
-          set -eu
-          [[ "$DEPLOY_SSH_HOST" =~ ^[a-zA-Z0-9.:-]+$ && "$DEPLOY_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
-          [[ -n "$DEPLOY_SSH_KEY" && -n "$DEPLOY_SSH_KNOWN_HOSTS" ]]
+          set -euo pipefail
+          if [[ -z "$DEPLOY_SSH_HOST" || -z "$DEPLOY_SSH_USER" || -z "$DEPLOY_SSH_KEY" || -z "$DEPLOY_SSH_KNOWN_HOSTS" ]]; then
+            echo '::error::Missing one or more TSHB_TEST_SSH_* secrets.'
+            exit 1
+          fi
+          if [[ ! "$DEPLOY_SSH_HOST" =~ ^[a-zA-Z0-9.:-]+$ || ! "$DEPLOY_SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]; then
+            echo '::error::The tshb-test SSH host or user is invalid.'
+            exit 1
+          fi
           install -d -m 700 "$HOME/.ssh"
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/tshb-test-key"
           printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
@@ -74,30 +82,25 @@ jobs:
           chmod 600 "$HOME/.ssh/config"
           printf 'DEPLOY_SSH_CONTROL_PATH=%s\n' "$HOME/.ssh/tsz-deploy-control" >> "$GITHUB_ENV"
 
-      - name: Deploy verified CI packages
+      - name: Deploy verified Web package
         if: steps.candidate.outputs.current == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           DEPLOY_EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
           DEPLOY_EXPECTED_CI_RUN_ID: ${{ github.event.workflow_run.id }}
           DEPLOY_EXPECTED_CI_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
-          DEPLOY_AUTO_CONFIG: "1"
+          DEPLOY_TARGET: test
           DEPLOY_SELECT_COMPONENTS: "1"
           DEPLOY_AUTO_SKIP_STALE: "1"
         run: |
-          mkdir -p "$RUNNER_TEMP/deploy-composition"
-          DEPLOY_COMPOSITION_STATE="$RUNNER_TEMP/deploy-composition/release-state.json" \
-            ./deploy/deploy-composition.sh
-
-      - name: Preserve release composition state
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: frontend-release-composition-${{ github.event.workflow_run.head_sha }}-${{ github.run_id }}-attempt-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/deploy-composition/
-          include-hidden-files: true
-          if-no-files-found: ignore
-          retention-days: 30
+          set -euo pipefail
+          source deploy/deploy-source.sh
+          deploy_candidate_checkpoint before-api-contract
+          DEPLOY_EXPECTED_API_SHA="$(node deploy/deploy-metrics.mjs run web local api-contract -- node deploy/wait-api-contract.mjs --compatible)"
+          export DEPLOY_EXPECTED_API_SHA
+          export DEPLOY_COMPONENT_RESULT_MARKER="$RUNNER_TEMP/tsz-web-release-result.tsv"
+          deploy_candidate_checkpoint after-api-contract
+          ./deploy/deploy-web.sh
 
       - name: Close deployment SSH connection
         if: ${{ always() }}

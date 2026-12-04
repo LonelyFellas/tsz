@@ -153,6 +153,27 @@ test("N05: final schema rejects missing, extra and malformed fields", async () =
   };
 
   assert.doesNotThrow(() => validateManifest(valid));
+  const transferred = {
+    ...valid,
+    source: { ...valid.source, repository: "Nyaapet/tsz" },
+    ci: {
+      ...valid.ci,
+      run_url: "https://github.com/Nyaapet/tsz/actions/runs/123456789"
+    }
+  };
+  assert.doesNotThrow(() => validateManifest(transferred));
+  assert.throws(
+    () => validateManifest({ ...transferred, ci: valid.ci }),
+    /run_url/i
+  );
+  assert.throws(
+    () =>
+      validateManifest({
+        ...transferred,
+        source: { ...transferred.source, repository: "Nyaapet/tsz-admin" }
+      }),
+    /repository does not match component/i
+  );
   assert.throws(
     () => validateManifest({ ...valid, extra: true }),
     /unexpected/i

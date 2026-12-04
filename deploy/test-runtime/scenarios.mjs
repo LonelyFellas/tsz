@@ -263,8 +263,18 @@ const missingAsset = adminHttps("/assets/missing.js");
 assert.match(missingAsset, /STATUS=404 VERSION=2\s*$/);
 assert.doesNotMatch(missingAsset, /cache-control:[^\r\n]*immutable/i);
 
+const adminBeforeWeb = await readlink("/opt/tsz-releases/admin/current");
+const adminManifestBeforeWeb = await file(
+  "/opt/tsz-deploy-manifests/admin.json"
+);
 await stage("web", "W1");
 publish("/opt/stage-W1", "web", true);
+assert.equal(await readlink("/opt/tsz-releases/admin/current"), adminBeforeWeb);
+assert.equal(
+  await file("/opt/tsz-deploy-manifests/admin.json"),
+  adminManifestBeforeWeb
+);
+assert.match(adminHttps("/version.json"), /"release_id"\s*:\s*"B2"/);
 assert.equal((await file("/opt/tsz-releases/web/port")).trim(), "3100");
 assert.equal(await file("/opt/tsz-releases/web/assets/legacy.js"), "old-js");
 assert.equal(await file("/etc/nginx/conf.d/zentao-ip.conf"), ipConfig);

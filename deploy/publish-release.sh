@@ -21,8 +21,11 @@ mkdir -p /opt/tsz-deploy-manifests
 # 上次发布若被 SIGKILL/断电打断，保留现场，禁止下一次发布掩盖它。
 [[ ! -e /opt/tsz-frontend-transaction ]] || { echo '存在未完成发布，请先按事务记录恢复' >&2; exit 1; }
 deploy_phase verify-candidate
-"$node_bin" releases.mjs bootstrap /opt/tsz-releases/admin /opt/tsz-admin/dist admin
-"$node_bin" releases.mjs bootstrap /opt/tsz-releases/web /opt/tsz-web web
+if [[ "$component" = web ]]; then
+  "$node_bin" releases.mjs bootstrap "$root" /opt/tsz-web web
+else
+  "$node_bin" releases.mjs bootstrap "$root" /opt/tsz-admin/dist admin
+fi
 "$node_bin" provenance.mjs verify-candidate --manifest candidate.json --artifact-root artifact
 package_id="$("$node_bin" -e 'console.log(JSON.parse(require("fs").readFileSync("artifact/version.json")).release_id)')"
 [[ "$package_id" =~ ^[a-zA-Z0-9-]+$ ]]

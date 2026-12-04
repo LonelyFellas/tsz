@@ -39,21 +39,11 @@ function inventoryFixture() {
       projectName: "voice-editor",
       file: "/repo/packages/voice-editor/src/a.test.ts"
     },
-    { projectName: "web", file: "/repo/apps/web/src/a.test.ts" },
-    { projectName: "admin", file: "/repo/apps/admin/src/a.test.ts" },
-    { projectName: "admin", file: "/repo/apps/admin/src/b.test.ts" },
-    { projectName: "admin", file: "/repo/apps/admin/src/c.test.ts" },
-    { projectName: "admin", file: "/repo/apps/admin/src/d.test.ts" },
-    { projectName: "admin", file: "/repo/apps/admin/src/e.test.ts" }
+    { projectName: "web", file: "/repo/apps/web/src/a.test.ts" }
   ];
   const byModule = {
     packages: files.slice(0, 4),
-    web: files.slice(4, 5),
-    "admin-1": files.slice(5, 6),
-    "admin-2": files.slice(6, 7),
-    "admin-3": files.slice(7, 8),
-    "admin-4": files.slice(8, 9),
-    "admin-5": files.slice(9, 10)
+    web: files.slice(4)
   };
   const documents = ciTestModules.map((module) => ({
     module: module.name,
@@ -66,26 +56,16 @@ function inventoryFixture() {
   return { files, documents };
 }
 
-test("M01: module manifest covers all six Vitest projects", () => {
+test("M01: module manifest covers the Web and shared Vitest projects", () => {
   assert.equal(validateModuleManifest(), ciTestModules);
   assert.deepEqual(vitestProjectNames, [
     "shared",
     "ui",
     "api-client",
     "voice-editor",
-    "web",
-    "admin"
+    "web"
   ]);
-  assert.equal(ciTestModules.length, 7);
-});
-
-test("M02: admin shards must form a complete 1/N..N/N range", () => {
-  const modules = cloneModules();
-  modules.find((module) => module.name === "admin-3").shard = "2/5";
-  assert.throws(
-    () => validateModuleManifest(modules),
-    /complete range 1\/N\.\.N\/N/
-  );
+  assert.equal(ciTestModules.length, 2);
 });
 
 test("M03: duplicate projects and unknown modules fail closed", () => {
@@ -119,28 +99,28 @@ test("M04: artifact and output names are unique and path-safe", () => {
   );
 });
 
-test("M05: module arguments bound admin concurrency and retain path selection", () => {
+test("M05: module arguments retain Web and shared path selection", () => {
   for (const module of ciTestModules) {
     const args = buildModuleVitestArgs(module.name, "artifacts", "/repo");
     assert.ok(args.includes("--reporter=default"));
     assert.deepEqual(
       args.filter((argument) => argument.startsWith("--maxWorkers=")),
-      [module.projects.includes("admin") ? "--maxWorkers=1" : "--maxWorkers=2"]
+      ["--maxWorkers=2"]
     );
   }
-  const args = buildModuleVitestArgs("admin-2", "artifacts", "/repo");
+  const args = buildModuleVitestArgs("web", "artifacts", "/repo");
   assert.ok(args.includes("--coverage"));
-  assert.ok(args.includes("--maxWorkers=1"));
-  assert.ok(args.includes("/repo/apps/admin"));
+  assert.ok(args.includes("--maxWorkers=2"));
+  assert.ok(args.includes("/repo/apps/web"));
   assert.ok(!args.some((argument) => argument.startsWith("--project=")));
-  assert.ok(args.includes("--shard=2/5"));
+  assert.ok(!args.some((arg) => arg.startsWith("--shard=")));
   assert.ok(args.includes("--reporter=blob"));
   assert.ok(
     args.includes("--reporter=./scripts/ci-test-inventory-reporter.mjs")
   );
   assert.ok(
     args.includes(
-      "--outputFile.blob=/repo/artifacts/.vitest-reports/admin-2.blob.json"
+      "--outputFile.blob=/repo/artifacts/.vitest-reports/web.blob.json"
     )
   );
 });
@@ -168,8 +148,7 @@ test("M06: full and shard configs share collection policy", () => {
     "packages/ui",
     "packages/api-client",
     "packages/voice-editor",
-    "apps/web",
-    "apps/admin"
+    "apps/web"
   ]);
   assert.equal(fullCoverageConfig.provider, coverageCollectionConfig.provider);
   assert.deepEqual(
@@ -200,8 +179,8 @@ test("M07: reporter inventory comes from actual TestModule values", () => {
   const document = createInventoryDocument(
     [
       {
-        project: { name: "admin" },
-        moduleId: "/repo/apps/admin/src/example.test.ts",
+        project: { name: "web" },
+        moduleId: "/repo/apps/web/src/example.test.ts",
         diagnostic: () => ({
           duration: 25,
           collectDuration: 6,
@@ -212,22 +191,22 @@ test("M07: reporter inventory comes from actual TestModule values", () => {
         state: () => "passed"
       }
     ],
-    "admin-1",
+    "web",
     "/repo"
   );
   assert.deepEqual(document, {
-    module: "admin-1",
-    projects: ["admin"],
+    module: "web",
+    projects: ["web"],
     tests: [
       {
-        projectName: "admin",
-        filepath: "apps/admin/src/example.test.ts"
+        projectName: "web",
+        filepath: "apps/web/src/example.test.ts"
       }
     ],
     timings: [
       {
-        projectName: "admin",
-        filepath: "apps/admin/src/example.test.ts",
+        projectName: "web",
+        filepath: "apps/web/src/example.test.ts",
         duration_ms: 40,
         test_duration_ms: 25,
         status: "passed"
@@ -240,11 +219,11 @@ test("missing timing diagnostics remain unknown without changing the executed in
   const document = createInventoryDocument(
     [
       {
-        project: { name: "admin" },
-        moduleId: "/repo/apps/admin/src/new.test.ts"
+        project: { name: "web" },
+        moduleId: "/repo/apps/web/src/new.test.ts"
       }
     ],
-    "admin-1",
+    "web",
     "/repo"
   );
   assert.equal(document.tests.length, 1);
@@ -254,12 +233,12 @@ test("missing timing diagnostics remain unknown without changing the executed in
   const invalid = createInventoryDocument(
     [
       {
-        project: { name: "admin" },
-        moduleId: "/repo/apps/admin/src/new.test.ts",
+        project: { name: "web" },
+        moduleId: "/repo/apps/web/src/new.test.ts",
         diagnostic: () => ({ duration: NaN })
       }
     ],
-    "admin-1",
+    "web",
     "/repo"
   );
   assert.equal(invalid.timings[0].duration_ms, null);
@@ -280,13 +259,13 @@ test("Vitest's zero-filled or unfinished diagnostics are unknown while measured 
     createInventoryDocument(
       [
         {
-          project: { name: "admin" },
-          moduleId: "/repo/apps/admin/src/example.test.ts",
+          project: { name: "web" },
+          moduleId: "/repo/apps/web/src/example.test.ts",
           diagnostic: () => diagnostic,
           state: () => status
         }
       ],
-      "admin-1",
+      "web",
       "/repo"
     );
   for (const [status, diagnostic] of [
@@ -319,13 +298,13 @@ test("an unwritable timing summary still preserves the required actual-run inven
     keys.map((key) => [key, process.env[key]])
   );
   try {
-    process.env.CI_TEST_MODULE = "admin-1";
+    process.env.CI_TEST_MODULE = "web";
     process.env.CI_TEST_INVENTORY_FILE = join(root, "inventory.json");
     process.env.GITHUB_STEP_SUMMARY = root;
     await new CiTestInventoryReporter().onTestRunEnd([
       {
-        project: { name: "admin" },
-        moduleId: join(process.cwd(), "apps/admin/src/new.test.ts")
+        project: { name: "web" },
+        moduleId: join(process.cwd(), "apps/web/src/new.test.ts")
       }
     ]);
     const document = JSON.parse(
@@ -344,7 +323,7 @@ test("an unwritable timing summary still preserves the required actual-run inven
 
 test("M08: full and module inventories must be an exact tuple partition", () => {
   const { files, documents } = inventoryFixture();
-  assert.equal(validateInventorySet(files, documents, "/repo").length, 10);
+  assert.equal(validateInventorySet(files, documents, "/repo").length, 5);
 
   const missing = structuredClone(documents);
   missing[0].tests.pop();
@@ -354,10 +333,10 @@ test("M08: full and module inventories must be an exact tuple partition", () => 
   );
 
   const duplicate = structuredClone(documents);
-  duplicate[3].tests[0] = duplicate[2].tests[0];
+  duplicate[0].tests.push(duplicate[0].tests[0]);
   assert.throws(
     () => validateInventorySet(files, duplicate, "/repo"),
-    /executed more than once/
+    /duplicate inventory tuple/
   );
 });
 
@@ -393,7 +372,7 @@ test("M09: inventory and blob files reject missing or extra artifacts", async ()
           "/repo"
         )
       ).length,
-      10
+      5
     );
     await writeFile(join(inventoryDirectory, "unexpected.json"), "{}");
     await assert.rejects(
@@ -406,7 +385,7 @@ test("M09: inventory and blob files reject missing or extra artifacts", async ()
       /inventory files mismatch/
     );
     await rm(join(inventoryDirectory, "unexpected.json"));
-    await rm(join(reportDirectory, "admin-3.blob.json"));
+    await rm(join(reportDirectory, "web.blob.json"));
     await assert.rejects(
       validateInventoryFiles(
         fullInventoryPath,
@@ -416,7 +395,7 @@ test("M09: inventory and blob files reject missing or extra artifacts", async ()
       ),
       /blob files mismatch/
     );
-    await writeFile(join(reportDirectory, "admin-3.blob.json"), "{}");
+    await writeFile(join(reportDirectory, "web.blob.json"), "{}");
     await writeFile(join(reportDirectory, "unexpected.blob.json"), "{}");
     await assert.rejects(
       validateInventoryFiles(
@@ -457,15 +436,15 @@ test("M10: each module merges its latest attempt artifact and fails closed", asy
   };
   try {
     await Promise.all(ciTestModules.map((module) => writeArtifact(module, 1)));
-    const admin1 = ciTestModules.find((module) => module.name === "admin-1");
+    const packages = ciTestModules.find((module) => module.name === "packages");
     // 按数值比较，attempt 10 要胜过 9。
-    await writeArtifact(admin1, 10);
-    await writeArtifact(admin1, 9);
+    await writeArtifact(packages, 10);
+    await writeArtifact(packages, 9);
     // 旧 attempt 独有的文件不能混进来：只拷最新一份，而不是按顺序全拷一遍。
     await writeFile(
       join(
         downloadDirectory,
-        "vitest-blob-admin-1-attempt-9",
+        "vitest-blob-packages-attempt-9",
         ".vitest-reports",
         "stale.blob.json"
       ),
@@ -477,11 +456,11 @@ test("M10: each module merges its latest attempt artifact and fails closed", asy
     const readOutput = (...segments) =>
       readFile(join(outputDirectory, ...segments), "utf8");
     assert.equal(
-      await readOutput(".vitest-reports", "admin-1.blob.json"),
+      await readOutput(".vitest-reports", "packages.blob.json"),
       "attempt-10"
     );
     assert.equal(
-      await readOutput(".ci-inventories", "admin-1.inventory.json"),
+      await readOutput(".ci-inventories", "packages.inventory.json"),
       "attempt-10"
     );
     await assert.rejects(readOutput(".vitest-reports", "stale.blob.json"), {
@@ -493,12 +472,12 @@ test("M10: each module merges its latest attempt artifact and fails closed", asy
       "attempt-1"
     );
 
-    await mkdir(join(downloadDirectory, "vitest-blob-admin-1"));
+    await mkdir(join(downloadDirectory, "vitest-blob-packages"));
     await assert.rejects(
       collectModuleArtifacts(downloadDirectory, join(root, "unexpected")),
-      /unexpected coverage artifact: vitest-blob-admin-1$/
+      /unexpected coverage artifact: vitest-blob-packages$/
     );
-    await rm(join(downloadDirectory, "vitest-blob-admin-1"), {
+    await rm(join(downloadDirectory, "vitest-blob-packages"), {
       recursive: true
     });
 

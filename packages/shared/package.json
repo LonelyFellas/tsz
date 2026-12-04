@@ -22,6 +22,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@nyaapet/tsz-frontend-core": "workspace:*",
     "@tsz/api-client": "workspace:*",
     "@tsz/types": "workspace:*",
     "i18next": "^27.0.1",

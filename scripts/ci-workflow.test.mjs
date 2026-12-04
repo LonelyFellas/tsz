@@ -9,10 +9,6 @@ const deployWorkflowUrl = new URL(
   "../.github/workflows/deploy-tshb-test.yml",
   import.meta.url
 );
-const deployCompositionUrl = new URL(
-  "../deploy/deploy-composition.sh",
-  import.meta.url
-);
 const setupActionUrl = new URL(
   "../.github/actions/setup-node-pnpm/action.yml",
   import.meta.url
@@ -44,6 +40,7 @@ test("automatic deployment is restricted to successful main push CI and binds it
   const source = await readFile(deployWorkflowUrl, "utf8");
   assert.equal(await prettier.check(source, { parser: "yaml" }), true);
   for (const required of [
+    "github.event.workflow_run.head_repository.id == github.event.repository.id",
     "github.event.workflow_run.event == 'push'",
     "github.event.workflow_run.head_branch == 'main'",
     "github.event.workflow_run.conclusion == 'success'",
@@ -52,7 +49,7 @@ test("automatic deployment is restricted to successful main push CI and binds it
     "DEPLOY_EXPECTED_CI_RUN_ATTEMPT",
     'DEPLOY_SELECT_COMPONENTS: "1"',
     "StrictHostKeyChecking yes",
-    "./deploy/deploy-composition.sh"
+    "./deploy/deploy-web.sh"
   ])
     assert.ok(
       source.includes(required),
@@ -60,24 +57,19 @@ test("automatic deployment is restricted to successful main push CI and binds it
     );
 });
 
-test("frontend composition rechecks stale candidates around backend API recovery", async () => {
-  const source = await readFile(deployCompositionUrl, "utf8");
+test("Web deployment rechecks stale candidates around API recovery and publishes only Web", async () => {
+  const source = await readFile(deployWorkflowUrl, "utf8");
   assert.match(source, /deploy_candidate_checkpoint before-api-contract/);
   assert.match(source, /deploy_candidate_checkpoint after-api-contract/);
+  assert.match(source, /export DEPLOY_COMPONENT_RESULT_MARKER=/);
   const waitIndex = source.indexOf("wait-api-contract.mjs --compatible");
   assert.ok(waitIndex > source.indexOf("before-api-contract"));
   assert.ok(source.indexOf("after-api-contract") > waitIndex);
-  assert.match(source, /composition_superseded_marker=/);
-  assert.match(
-    source,
-    /failed to persist superseded release composition state/
+  assert.ok(
+    source.indexOf("./deploy/deploy-web.sh") >
+      source.indexOf("after-api-contract")
   );
-
-  const sourceHelpers = await readFile(
-    new URL("../deploy/deploy-source.sh", import.meta.url),
-    "utf8"
-  );
-  assert.match(sourceHelpers, /cannot write superseded candidate marker/);
+  assert.doesNotMatch(source, /deploy-(admin|composition)\.sh/);
 });
 
 test("deployment shares one task-scoped SSH master and always closes it", async () => {
@@ -112,7 +104,7 @@ test("superseded candidates are checked before setup and cannot configure SSH or
     "Setup Node and pnpm",
     "Install contract generator dependencies",
     "Configure SSH",
-    "Deploy verified CI packages"
+    "Deploy verified Web package"
   ]) {
     assert.ok(
       source.includes(
@@ -134,7 +126,6 @@ test("W01: workflow identity, triggers, permissions and concurrency stay stable"
   assert.match(source, /^  pull_request:$/m);
   // main 的 push 事件偶发不触发 CI 时靠它补跑，否则部署门禁找不到精确 SHA 的运行。
   assert.match(source, /^  workflow_dispatch:$/m);
-  assert.match(source, /voice_editor:\n\s+type: boolean/);
   assert.match(source, /^permissions:\n  contents: read$/m);
   assert.match(
     source,
@@ -152,14 +143,10 @@ test("deploy packages are built once on matching Linux and published per attempt
   assert.match(quality, /runs-on: ubuntu-22\.04/);
   assert.match(quality, /startsWith\(github\.ref, 'refs\/tags\/v'\)/);
   assert.match(quality, /release-artifact\.mjs build web/);
-  assert.match(quality, /release-artifact\.mjs build admin/);
+  assert.doesNotMatch(quality, /release-artifact\.mjs build admin/);
   assert.match(
     quality,
     /name: tsz-web-\$\{\{ github.sha \}\}-attempt-\$\{\{ github.run_attempt \}\}/
-  );
-  assert.match(
-    quality,
-    /name: tsz-admin-\$\{\{ github.sha \}\}-attempt-\$\{\{ github.run_attempt \}\}/
   );
 });
 
@@ -265,19 +252,9 @@ test("pinned API compatibility runs before other tooling checks without deployme
   );
   assert.doesNotMatch(source, /secrets\.TSHB_TEST_|pull_request_target/);
   const deploy = await readFile(deployWorkflowUrl, "utf8");
-  const composition = await readFile(
-    new URL("../deploy/deploy-composition.sh", import.meta.url),
-    "utf8"
-  );
-  const compositionManifest = await readFile(
-    new URL("../deploy/release-composition.mjs", import.meta.url),
-    "utf8"
-  );
-  assert.match(deploy, /\.\/deploy\/deploy-composition\.sh/);
-  assert.match(deploy, /frontend-release-composition-/);
-  assert.match(composition, /release-state\.mjs/);
-  assert.match(composition, /release-composition\.mjs/);
-  assert.match(compositionManifest, /buildReleaseComposition/);
+  assert.match(deploy, /wait-api-contract\.mjs --compatible/);
+  assert.match(deploy, /export DEPLOY_EXPECTED_API_SHA/);
+  assert.match(deploy, /\.\/deploy\/deploy-web\.sh/);
   assert.doesNotMatch(deploy, /preflight-api-contract/);
 });
 
@@ -351,7 +328,7 @@ test("W10: only trusted successful main pushes can write caches", async () => {
       "success()",
       "github.event_name == 'push'",
       "github.ref == 'refs/heads/main'",
-      "github.repository == 'LonelyFellas/tsz'",
+      "github.repository_id == '1276676173'",
       "outcome == 'success'"
     ]) {
       assert.ok(context.includes(guard), `cache save missing guard: ${guard}`);

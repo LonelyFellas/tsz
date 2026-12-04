@@ -1,0 +1,50 @@
+name: Publish frontend core
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.repository_id == '1276676173' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-node-pnpm
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify shared package
+        run: |
+          pnpm --filter @nyaapet/tsz-frontend-core lint
+          pnpm exec vitest run packages/api-client/src/deadline.test.ts packages/shared/src/auth
+
+      - name: Pack frontend core
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/frontend-core"
+          pnpm --filter @nyaapet/tsz-frontend-core pack --pack-destination "$RUNNER_TEMP/frontend-core"
+          packages=("$RUNNER_TEMP"/frontend-core/nyaapet-tsz-frontend-core-*.tgz)
+          [[ "${#packages[@]}" = 1 && -f "${packages[0]}" ]]
+          printf 'path=%s\n' "${packages[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish private package
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+          PACKAGE_PATH: ${{ steps.package.outputs.path }}
+          NPM_CONFIG_USERCONFIG: ${{ runner.temp }}/frontend-core.npmrc
+        run: |
+          printf '%s\n' '@nyaapet:registry=https://npm.pkg.github.com' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          pnpm publish "$PACKAGE_PATH" --access restricted

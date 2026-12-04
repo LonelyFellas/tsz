@@ -9,18 +9,6 @@ on:
   # 部署门禁按精确 SHA 认 CI 运行、不区分触发事件。缓存写入仍只认 push。
   workflow_dispatch:
     inputs:
-      voice_editor:
-        type: boolean
-        default: true
-      azure_pronunciation_inputs:
-        type: boolean
-        default: true
-      form_spelling_regularity:
-        type: boolean
-        default: true
-      sentence_formatting:
-        type: boolean
-        default: true
       deploy_target:
         type: choice
         description: Release target for deployable artifacts
@@ -119,43 +107,27 @@ jobs:
       - name: Build
         if: >-
           (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/v')) ||
-          github.repository != 'LonelyFellas/tsz'
+          github.repository_id != '1276676173'
         run: node scripts/ci-metrics.mjs run build -- pnpm build
 
       - name: Build and verify deployable packages
         if: >-
           (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) &&
-          github.repository == 'LonelyFellas/tsz'
+          github.repository_id == '1276676173'
         env:
           DEPLOY_TARGET: ${{ startsWith(github.ref, 'refs/tags/v') && 'production' || github.event_name == 'workflow_dispatch' && inputs.deploy_target || 'test' }}
-          DEPLOY_VOICE_EDITOR: ${{ github.event_name == 'workflow_dispatch' && inputs.voice_editor || github.event_name != 'workflow_dispatch' }}
-          DEPLOY_AZURE_PRONUNCIATION_INPUTS: ${{ github.event_name == 'workflow_dispatch' && inputs.azure_pronunciation_inputs || github.event_name != 'workflow_dispatch' }}
-          DEPLOY_FORM_SPELLING_REGULARITY: ${{ github.event_name == 'workflow_dispatch' && inputs.form_spelling_regularity || github.event_name != 'workflow_dispatch' }}
-          DEPLOY_SENTENCE_FORMATTING: ${{ github.event_name == 'workflow_dispatch' && inputs.sentence_formatting || github.event_name != 'workflow_dispatch' }}
         run: |
           mkdir -p "$RUNNER_TEMP/releases"
           node scripts/ci-metrics.mjs run build-web -- node deploy/release-artifact.mjs build web "$PWD" "$RUNNER_TEMP/releases/web"
-          node scripts/ci-metrics.mjs run build-admin -- node deploy/release-artifact.mjs build admin "$PWD" "$RUNNER_TEMP/releases/admin"
 
       - name: Upload Web release
         if: >-
           (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) &&
-          github.repository == 'LonelyFellas/tsz'
+          github.repository_id == '1276676173'
         uses: actions/upload-artifact@v7
         with:
           name: tsz-web-${{ github.sha }}-attempt-${{ github.run_attempt }}
           path: ${{ runner.temp }}/releases/web/
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload Admin release
-        if: >-
-          (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) &&
-          github.repository == 'LonelyFellas/tsz'
-        uses: actions/upload-artifact@v7
-        with:
-          name: tsz-admin-${{ github.sha }}-attempt-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/releases/admin/
           if-no-files-found: error
           retention-days: 30
 
@@ -164,7 +136,7 @@ jobs:
           success() &&
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
-          github.repository == 'LonelyFellas/tsz' &&
+          github.repository_id == '1276676173' &&
           steps.node-pnpm.outputs.restore-outcome == 'success' &&
           steps.node-pnpm.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
@@ -177,7 +149,7 @@ jobs:
           success() &&
           github.event_name == 'push' &&
           github.ref == 'refs/heads/main' &&
-          github.repository == 'LonelyFellas/tsz' &&
+          github.repository_id == '1276676173' &&
           steps.turbo-cache.outcome == 'success' &&
           steps.turbo-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
@@ -255,11 +227,6 @@ jobs:
         include:
           - module: packages
           - module: web
-          - module: admin-1
-          - module: admin-2
-          - module: admin-3
-          - module: admin-4
-          - module: admin-5
     steps:
       - uses: actions/checkout@v7
 

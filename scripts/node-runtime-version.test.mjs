@@ -52,11 +52,7 @@ test("package manager and install guards stay aligned", async () => {
 
 test("tooling and application Node types stay on the pinned runtime major", async () => {
   const runtimeMajor = EXPECTED_NODE_VERSION.split(".")[0];
-  for (const manifest of [
-    "package.json",
-    "apps/admin/package.json",
-    "apps/web/package.json"
-  ]) {
+  for (const manifest of ["package.json", "apps/web/package.json"]) {
     const packageJson = JSON.parse(await readRepositoryFile(manifest));
     assert.match(
       packageJson.devDependencies["@types/node"],
@@ -69,7 +65,6 @@ test("CI, Docker, and native deployment use the same pinned Node runtime", async
   const [
     ci,
     setupNodePnpmAction,
-    adminDockerfile,
     webDockerfile,
     deployWeb,
     webService,
@@ -78,7 +73,6 @@ test("CI, Docker, and native deployment use the same pinned Node runtime", async
   ] = await Promise.all([
     readRepositoryFile(".github/workflows/ci.yml"),
     readRepositoryFile(".github/actions/setup-node-pnpm/action.yml"),
-    readRepositoryFile("apps/admin/Dockerfile"),
     readRepositoryFile("apps/web/Dockerfile"),
     readRepositoryFile("deploy/deploy-web.sh"),
     readRepositoryFile("deploy/systemd/tsz-web.service"),
@@ -97,7 +91,6 @@ test("CI, Docker, and native deployment use the same pinned Node runtime", async
   assert.match(setupNodePnpmAction, /node-version-file: \.nvmrc/);
   assert.doesNotMatch(ci, /node-version:\s*\d+/);
   assert.doesNotMatch(setupNodePnpmAction, /node-version:\s*\d+/);
-  assert.match(adminDockerfile, /^FROM node:24\.19\.0-alpine AS base/m);
   assert.match(webDockerfile, /^FROM node:24\.19\.0-alpine AS base/m);
   // 版本必须由 .node-version 推导出来（现在读的是目标 commit 里的那份），不许写死。
   assert.match(deployWeb, /required_node_version="v\$\(.*\.node-version.*\)"/);

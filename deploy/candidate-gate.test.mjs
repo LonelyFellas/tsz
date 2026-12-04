@@ -117,6 +117,16 @@ test("the exact latest successful candidate continues without setup or remote IO
   assert.doesNotMatch(result.calls, /^(ssh|rsync|node|pnpm) /m);
 });
 
+test("Web validates the transferred repository using its own CI run URL", async (t) => {
+  const result = await checkpoint(t, {
+    TEST_ORIGIN: "https://github.com/Nyaapet/tsz.git",
+    TEST_CI_RECORD: record().replace("LonelyFellas/tsz", "Nyaapet/tsz")
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.calls, /repos\/Nyaapet\/tsz\/actions\/runs/);
+  assert.doesNotMatch(result.calls, /^(ssh|rsync|node|pnpm) /m);
+});
+
 for (const [name, overrides, reason] of [
   ["main already moved", { TEST_MAIN_SHA: other }, "main-moved"],
   ["main moves during the CI query", { TEST_RECHECK_SHA: other }, "main-moved"],
