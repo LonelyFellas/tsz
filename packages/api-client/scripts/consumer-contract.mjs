@@ -55,9 +55,11 @@ function normalize(value, addReference, named = false) {
   return result;
 }
 
-function shapeForConsumer(reference, schema, surface) {
-  if (surface !== "web") return schema;
-  if (reference === "#/components/schemas/ProblemDetails") {
+function shapeForConsumer(reference, schema, surface, errorCodes) {
+  if (
+    surface === "web" &&
+    reference === "#/components/schemas/ProblemDetails"
+  ) {
     // Web uses status, code and message. Admin consumes the structured editor
     // extensions, which may refer to Admin-only DTOs through this shared error.
     const {
@@ -68,15 +70,21 @@ function shapeForConsumer(reference, schema, surface) {
     return { ...schema, properties };
   }
   if (reference === "#/components/schemas/ErrorCode") {
-    // The global catalog mixes Web and Admin codes. Web reads the code as a
-    // string and falls back on unknown codes, independently of that catalog.
-    const { enum: _catalog, ...shape } = schema;
-    return shape;
+    // The global catalog mixes error codes from both applications.
+    const { enum: catalog, ...shape } = schema;
+    assert.ok(Array.isArray(catalog), "Missing API error code catalog");
+    for (const code of errorCodes) {
+      assert.ok(
+        catalog.includes(code),
+        `${surface} API error code missing: ${code}`
+      );
+    }
+    return { ...shape, enum: errorCodes };
   }
   return schema;
 }
 
-export function buildConsumerContract(spec, surface, operations) {
+export function buildConsumerContract(spec, surface, operations, errorCodes) {
   assert.ok(surface === "web" || surface === "admin", "Unknown API consumer");
   assert.ok(spec?.paths && spec?.components, "Invalid OpenAPI document");
   assert.ok(
@@ -88,6 +96,17 @@ export function buildConsumerContract(spec, surface, operations) {
     operations.length,
     "Duplicate API operation"
   );
+  assert.ok(
+    Array.isArray(errorCodes) &&
+      errorCodes.every((code) => typeof code === "string"),
+    "Invalid API error code inventory"
+  );
+  assert.equal(
+    new Set(errorCodes).size,
+    errorCodes.length,
+    "Duplicate API error code"
+  );
+  const selectedErrorCodes = [...errorCodes].sort();
 
   const pending = new Set();
   const addReference = (reference) => {
@@ -150,12 +169,21 @@ export function buildConsumerContract(spec, surface, operations) {
     }
     assert.ok(value !== undefined, `API component missing: ${reference}`);
     components[reference] = fingerprint(
-      normalize(shapeForConsumer(reference, value, surface), addReference)
+      normalize(
+        shapeForConsumer(reference, value, surface, selectedErrorCodes),
+        addReference
+      )
     );
   }
+  if (selectedErrorCodes.length > 0)
+    assert.ok(
+      Object.hasOwn(components, "#/components/schemas/ErrorCode"),
+      "API error code catalog is no longer referenced"
+    );
   return {
     version: 1,
     surface,
+    errorCodes: selectedErrorCodes,
     operations: operationHashes,
     components: Object.fromEntries(
       sorted(components).map((key) => [key, components[key]])
@@ -169,7 +197,8 @@ export function verifyConsumerContract(spec, expected, surface) {
   const actual = buildConsumerContract(
     spec,
     surface,
-    Object.keys(expected.operations)
+    Object.keys(expected.operations),
+    expected.errorCodes
   );
   for (const section of ["operations", "components"]) {
     for (const key of new Set([

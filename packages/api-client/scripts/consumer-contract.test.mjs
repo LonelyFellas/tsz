@@ -46,18 +46,25 @@ function fixture() {
             field_issues: ref("DraftEntry")
           }
         },
-        ErrorCode: { type: "string", enum: ["web_error", "admin_error"] }
+        ErrorCode: {
+          type: "string",
+          enum: ["web_error", "admin_error", "shared_error"]
+        }
       }
     }
   };
-  const web = buildConsumerContract(spec, "web", [
-    "get " + webPath,
-    "get " + sharedPath
-  ]);
-  const admin = buildConsumerContract(spec, "admin", [
-    "get " + adminPath,
-    "get " + sharedPath
-  ]);
+  const web = buildConsumerContract(
+    spec,
+    "web",
+    ["get " + webPath, "get " + sharedPath],
+    ["web_error", "shared_error"]
+  );
+  const admin = buildConsumerContract(
+    spec,
+    "admin",
+    ["get " + adminPath, "get " + sharedPath],
+    ["admin_error", "shared_error"]
+  );
   return { spec, web, admin };
 }
 
@@ -96,6 +103,32 @@ test("consumer-specific and shared schema changes fail only their dependent gate
   );
 });
 
+test("removing an error code fails the gate for the consumers that use it", () => {
+  const { spec, web, admin } = fixture();
+  const codes = spec.components.schemas.ErrorCode;
+  codes.enum = ["admin_error", "shared_error"];
+  assert.throws(
+    () => verifyConsumerContract(spec, web, "web"),
+    /web API error code missing: web_error/
+  );
+  assert.doesNotThrow(() => verifyConsumerContract(spec, admin, "admin"));
+  codes.enum = ["web_error", "shared_error"];
+  assert.doesNotThrow(() => verifyConsumerContract(spec, web, "web"));
+  assert.throws(
+    () => verifyConsumerContract(spec, admin, "admin"),
+    /admin API error code missing: admin_error/
+  );
+  codes.enum = ["web_error", "admin_error"];
+  assert.throws(
+    () => verifyConsumerContract(spec, web, "web"),
+    /web API error code missing: shared_error/
+  );
+  assert.throws(
+    () => verifyConsumerContract(spec, admin, "admin"),
+    /admin API error code missing: shared_error/
+  );
+});
+
 test("checks auth requirements, headers and required request fields", () => {
   const { spec } = fixture();
   const operation = spec.paths[webPath].get;
@@ -125,7 +158,7 @@ test("checks auth requirements, headers and required request fields", () => {
       }
     }
   };
-  const web = buildConsumerContract(spec, "web", ["get " + webPath]);
+  const web = buildConsumerContract(spec, "web", ["get " + webPath], []);
   operation.parameters[0].schema.const = "v2";
   assert.throws(
     () => verifyConsumerContract(spec, web, "web"),
@@ -157,7 +190,7 @@ test("allows only the observed LibrarySpace export gap and verifies the snapshot
     /component missing.*Profile/
   );
   spec.paths[webPath] = route("LibrarySpace");
-  const baseline = buildConsumerContract(spec, "web", ["get " + webPath]);
+  const baseline = buildConsumerContract(spec, "web", ["get " + webPath], []);
   assert.equal(
     baseline.components["#/components/schemas/LibrarySpace"],
     "unresolved"

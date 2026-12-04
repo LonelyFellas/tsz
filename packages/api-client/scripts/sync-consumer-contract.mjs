@@ -11,7 +11,18 @@ const inventory = JSON.parse(
   await readFile(new URL("./consumer-operations.json", import.meta.url), "utf8")
 );
 const spec = JSON.parse(await readFile(source, "utf8"));
-const contract = buildConsumerContract(spec, surface, inventory[surface]);
+const errorCodes = JSON.parse(
+  await readFile(
+    new URL("./consumer-error-codes.json", import.meta.url),
+    "utf8"
+  )
+);
+const contract = buildConsumerContract(
+  spec,
+  surface,
+  inventory[surface],
+  errorCodes[surface]
+);
 await writeFile(
   new URL(`./${surface}.contract.json`, import.meta.url),
   JSON.stringify(contract, null, 2) + "\n"

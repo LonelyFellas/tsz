@@ -92,7 +92,7 @@ export async function contractFixture(t) {
   const contractFile = join(packageRoot, "scripts/web.contract.json");
   await writeFile(
     contractFile,
-    JSON.stringify(buildConsumerContract(spec, "web", ["get /api/v1/used"]))
+    JSON.stringify(buildConsumerContract(spec, "web", ["get /api/v1/used"], []))
   );
   const command = async (name, code) =>
     writeFile(

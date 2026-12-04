@@ -11,6 +11,7 @@ import runtimeSchemaBundle from "./admin-word-v3.runtime-schema.json";
 import { createEndpoints } from "./endpoints";
 import snapshot from "./openapi.snapshot.json";
 import inventories from "../scripts/consumer-operations.json";
+import consumerErrorCodes from "../scripts/consumer-error-codes.json";
 import webContract from "../scripts/web.contract.json";
 import adminContract from "../scripts/admin.contract.json";
 
@@ -2311,6 +2312,8 @@ describe("consumer release inventories", () => {
     );
     expect(Object.keys(webContract.operations)).toEqual(inventories.web);
     expect(Object.keys(adminContract.operations)).toEqual(inventories.admin);
+    expect(webContract.errorCodes).toEqual(consumerErrorCodes.web);
+    expect(adminContract.errorCodes).toEqual(consumerErrorCodes.admin);
   });
 
   it("retains coverage for every schema used by the strict runtime decoders", () => {
