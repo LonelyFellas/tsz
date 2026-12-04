@@ -42,14 +42,14 @@
     "pnpm": "10.33.0"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@tsz/config": "workspace:*",
     "@types/node": "^24.19.2",
     "@vitest/coverage-v8": "^4.1.12",
-    "lefthook": "^2.1.10",
-    "prettier": "^3.9.10",
-    "turbo": "^2.10.11",
+    "lefthook": "^2.2.4",
+    "prettier": "^3.10.1",
+    "turbo": "^2.11.13",
     "typescript": "^6.0.3",
     "vitest": "^4.1.12"
   },
