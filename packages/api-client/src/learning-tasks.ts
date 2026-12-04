@@ -13,7 +13,9 @@ import type {
   LearningAnswerReceipt,
   LearningPageQuery,
   LearningCapabilities,
-  LearningQuestionAudio
+  LearningQuestionAudio,
+  RecognizeHandwriting,
+  HandwritingRecognition
 } from "@tsz/types";
 import type { HttpClient } from "./http";
 import { learningOptions } from "./learning-capabilities";
@@ -107,6 +109,21 @@ export function createLearningTaskEndpoints(http: HttpClient) {
           learningOptions(o)
         )
         .then((v) => decode<LearningQuestionAudio>("LearningQuestionAudio", v)),
+    recognizeHandwriting: (
+      id: string,
+      questionId: string,
+      data: RecognizeHandwriting,
+      o?: Options
+    ) =>
+      http
+        .post<unknown>(
+          `/me/learning-runs/${id}/questions/${questionId}/handwriting`,
+          data,
+          learningOptions(o)
+        )
+        .then((v) =>
+          decode<HandwritingRecognition>("HandwritingRecognition", v)
+        ),
     answer: (id: string, data: SubmitLearningAnswer, o?: Options) =>
       http
         .post<unknown>(

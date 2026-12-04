@@ -1,7 +1,14 @@
 import type { CoinEntryPage } from "./coins";
 type PaginationMeta = CoinEntryPage["pagination"];
 export type LearningTaskType = "daily" | "longterm";
-export type LearningQuestionType = "spelling_zh_to_en" | "choice_zh_to_en";
+export type LearningQuestionType =
+  "spelling_zh_to_en" | "choice_zh_to_en" | "handwriting_zh_to_en";
+export interface RecognizeHandwriting {
+  strokes: { x: number; y: number; t: number }[][];
+}
+export interface HandwritingRecognition {
+  text: string;
+}
 export interface LearningCapabilities {
   choice_policies?: ("strict_tiered_v1" | "mixed_tiered_v1")[];
   practice_features?: string[];
@@ -36,7 +43,7 @@ export interface SubmitLearningAnswer {
   answer: string;
 }
 export interface LearningTask extends PreviewLearningTask {
-  question_type?: "choice_zh_to_en";
+  question_type?: LearningQuestionType;
   id: string;
   name: string;
   state: LearningTaskState;

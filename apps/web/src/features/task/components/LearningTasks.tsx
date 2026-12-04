@@ -5,7 +5,13 @@ import { useWebLocale, useWebText } from "@/i18n/client";
 
 import { webTask } from "@/i18n/messages/task";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode
+} from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,6 +32,7 @@ import { cn } from "@tsz/ui/lib/cn";
 import { LearningProgressBar as ProgressBar } from "./LearningProgressBar";
 import { LearningPlanCreator } from "./LearningPlanCreator";
 import { ChoiceAnswerField } from "./ChoiceAnswerField";
+import { HandwritingAnswerField } from "./HandwritingAnswerField";
 import { PlanCoverage, planStatusLabels } from "./PlanCoverage";
 import { listPlans, detailPlan, historyPlans } from "./plan-api";
 import { LearningAnswerAudio } from "./LearningAnswerAudio";
@@ -50,6 +57,12 @@ const hintText = "text-sm leading-6 text-foreground-muted";
 const retryLink =
   "ml-1 font-medium text-primary underline-offset-4 hover:underline";
 function questionTypeLabel(type?: string, types?: LearningQuestionType[]) {
+  if (
+    type === "handwriting_zh_to_en" ||
+    types?.includes("handwriting_zh_to_en")
+  ) {
+    return localText(webTask, "webTask:handwriting_spelling");
+  }
   if (types?.includes("choice_zh_to_en") && types.includes("spelling_zh_to_en"))
     return localText(
       webTask,
@@ -715,6 +728,22 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const [locating, setLocating] = useState(false);
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
+  const activeRecognition = useRef<string | null>(null);
+  const [recognizingQuestionId, setRecognizingQuestionId] = useState<
+    string | null
+  >(null);
+  const onRecognitionChange = useCallback(
+    (questionId: string, isPending: boolean) => {
+      if (isPending) {
+        activeRecognition.current = questionId;
+        setRecognizingQuestionId(questionId);
+      } else if (activeRecognition.current === questionId) {
+        activeRecognition.current = null;
+        setRecognizingQuestionId(null);
+      }
+    },
+    []
+  );
   const [pending, setPending] = useState<SubmitLearningAnswer | null>(null);
   const run = useQuery({
     queryKey: ["learning", userId, "run", id],
@@ -780,11 +809,16 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     !!pending &&
     !!qs.data?.items.some((q) => q.id === pending.question_id && q.answered);
   const uncertain = !!pending && !pendingAccepted && !busy;
+  const recognizingAnswer = recognizingQuestionId === next?.id;
   const answer = draft?.questionId === next?.id ? (draft?.value ?? "") : "";
   async function submit(unsure = false) {
     const submittedValue = unsure ? "不确定" : answer;
     const replaying = !!pending && !pendingAccepted;
-    if (submitting.current || (!replaying && run.data?.state !== "active"))
+    if (
+      submitting.current ||
+      activeRecognition.current === next?.id ||
+      (!replaying && run.data?.state !== "active")
+    )
       return;
     const isChoice = !!next?.options;
     if (
@@ -1017,6 +1051,18 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       setDraft({ questionId: next.id, value })
                     }
                   />
+                ) : r.question_type === "handwriting_zh_to_en" ? (
+                  <HandwritingAnswerField
+                    key={next.id}
+                    runId={id}
+                    questionId={next.id}
+                    onRecognitionChange={onRecognitionChange}
+                    value={answer}
+                    disabled={busy || uncertain}
+                    onChange={(value) =>
+                      setDraft({ questionId: next.id, value })
+                    }
+                  />
                 ) : (
                   <input
                     className="mx-auto block min-h-14 w-full max-w-md rounded-full border border-border bg-surface px-6 text-center text-xl font-medium tracking-wide text-foreground transition-shadow placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-foreground-subtle focus-visible:border-primary/50 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/15 disabled:opacity-50"
@@ -1037,7 +1083,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                   <button
                     type="button"
                     className={buttonClass}
-                    disabled={busy}
+                    disabled={busy || recognizingAnswer}
                     onClick={() => void submit(true)}
                   >
                     {uiText("webTask:not_sure")}
@@ -1046,7 +1092,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                 {!uncertain && (
                   <button
                     className={`${primaryButtonClass} min-w-40`}
-                    disabled={busy || !answer.trim()}
+                    disabled={busy || recognizingAnswer || !answer.trim()}
                     type="submit"
                   >
                     {busy

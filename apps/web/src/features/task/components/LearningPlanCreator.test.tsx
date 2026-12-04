@@ -1380,3 +1380,44 @@ it("localized suggested names stay within 50 code points and become a stable dra
   expect([...draft]).toHaveLength(50);
   expect(draft).toBe("🙂".repeat(41) + " practice");
 });
+
+it("creates an exclusive handwriting practice using the advertised question type", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: [
+      "spelling_zh_to_en",
+      "choice_zh_to_en",
+      "handwriting_zh_to_en"
+    ],
+    choice_policies: ["strict_tiered_v1", "mixed_tiered_v1"],
+    practice_features: ["mixed_types_v1", "resume_wordlist_v1"],
+    practice_modes: ["mastery_v1"]
+  });
+  renderWithProviders(<LearningTaskCreator wordlistId="list" directPractice />);
+  const handwriting = await screen.findByRole("checkbox", { name: /手写拼写/ });
+  fireEvent.click(handwriting);
+  expect(
+    screen.getByRole("checkbox", { name: "拼写 看中文，写英文" })
+  ).not.toBeChecked();
+  await waitFor(() =>
+    expect(mocks.preview).toHaveBeenLastCalledWith(
+      expect.objectContaining({ question_type: "handwriting_zh_to_en" }),
+      expect.anything()
+    )
+  );
+  const start = screen.getByRole("button", { name: "开始练习" });
+  await waitFor(() => expect(start).toBeEnabled());
+  fireEvent.click(start);
+  await waitFor(() =>
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        question_type: "handwriting_zh_to_en",
+        reuse_active: true
+      }),
+      expect.anything()
+    )
+  );
+  expect(mocks.create.mock.calls[0]?.[0]).not.toHaveProperty("choice_policy");
+  await waitFor(() =>
+    expect(mocks.push).toHaveBeenCalledWith("/student/practice/run")
+  );
+});

@@ -159,6 +159,7 @@ const RUNTIME_SCHEMA_ROOTS = [
   "LearningRunPage",
   "LearningQuestionPage",
   "LearningQuestionAudio",
+  "HandwritingRecognition",
   "LearningAnswerReceipt",
 
   "WordlistInteractionStatsBatch",
@@ -722,6 +723,8 @@ for (const [rawPath, item] of Object.entries(spec.paths)) {
       rawPath.startsWith(`${API_PREFIX}/admin/speech/`) ||
       rawPath.startsWith(`${API_PREFIX}/me/learning-plans`) ||
       rawPath === `${API_PREFIX}/me/learning-capabilities` ||
+      rawPath ===
+        `${API_PREFIX}/me/learning-runs/{id}/questions/{question_id}/handwriting` ||
       rawPath.startsWith(`${API_PREFIX}/me/account-deletion`) ||
       rawPath === `${API_PREFIX}/auth/account` ||
       rawPath.startsWith(`${API_PREFIX}/me/wordlist-library/`) ||
