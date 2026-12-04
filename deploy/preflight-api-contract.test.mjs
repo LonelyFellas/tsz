@@ -149,6 +149,8 @@ test("PR preflight succeeds without SSH or gh and reports its exact contract ide
   assert.equal(record.status, "compatible");
   assert.equal(record.target.sha, f.sha);
   assert.equal(record.scope, "pinned-api-contract");
+  assert.equal(record.consumer, "web");
+  assert.deepEqual(record.checked_files, ["web.contract.json"]);
   const calls = await f.calls();
   assert.match(calls, /^fetch /m);
   assert.doesNotMatch(calls, /^(ssh|gh) /m);
@@ -161,7 +163,7 @@ test("PR preflight succeeds without SSH or gh and reports its exact contract ide
 test("a PR contract mismatch fails with a field path and cannot use server credentials as fallback", async (t) => {
   const f = await contractFixture(t);
   const spec = structuredClone(f.spec);
-  spec.fixture["openapi.snapshot.json"].schemas.Used.type = "number";
+  spec.components.schemas.Used.type = "number";
   await writeFile(f.specFile, JSON.stringify(spec));
   const result = f.run("preflight-api-contract.mjs", {
     args: ["--target", f.targetFile],
@@ -171,7 +173,7 @@ test("a PR contract mismatch fails with a field path and cannot use server crede
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(
     result.stderr,
-    /API target a{40}: API contract differs: schemas Used at \/schemas\/Used\/type/
+    /API target a{40}: web API contract differs: #\/components\/schemas\/Used/
   );
   assert.doesNotMatch(await f.calls(), /^(ssh|gh) /m);
   assert.match(
@@ -186,7 +188,6 @@ test("transport timeouts retain their cause and remain failed rather than incomp
   await assert.rejects(
     preflightApiContract({
       targetFile: f.targetFile,
-      packageRoot: f.packageRoot,
       fetchSpec: async () => {
         throw timeout;
       }

@@ -1,6 +1,6 @@
 {
   "name": "@nyaapet/tsz-frontend-core",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "repository": {
     "type": "git",
@@ -101,7 +101,10 @@
       "./voice/reader.css": "./dist/voice-editor/reader.css",
       "./contracts/sync-openapi.mjs": "./dist/contracts/sync-openapi.mjs",
       "./contracts/openapi.snapshot.json": "./dist/contracts/openapi.snapshot.json",
-      "./contracts/admin-word-v3.runtime-schema.json": "./dist/api-client/admin-word-v3.runtime-schema.json"
+      "./contracts/admin-word-v3.runtime-schema.json": "./dist/api-client/admin-word-v3.runtime-schema.json",
+      "./contracts/consumer-contract.mjs": "./dist/contracts/consumer-contract.mjs",
+      "./contracts/web.contract.json": "./dist/contracts/web.contract.json",
+      "./contracts/admin.contract.json": "./dist/contracts/admin.contract.json"
     }
   },
   "scripts": {

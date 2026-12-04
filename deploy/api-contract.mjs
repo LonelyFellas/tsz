@@ -2,16 +2,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import {
-  copyFile,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  writeFile
-} from "node:fs/promises";
-import { resolve } from "node:path";
-import { compareApiContract } from "./compare-api-contract.mjs";
+import { readFile } from "node:fs/promises";
+import { verifyConsumerContract } from "../packages/api-client/scripts/consumer-contract.mjs";
 import { assertExpectedNodeVersion } from "../scripts/check-node-runtime.mjs";
 
 // import.meta.main is part of the pinned runtime. Older runtimes must fail,
@@ -76,66 +68,28 @@ export function deployedApiSpec(sha) {
   return response.stdout;
 }
 
-// Execute only this checkout's generator. The downloaded contract is data and
-// generated files live next to package dependencies, never in the tracked src.
-export async function verifyApiContract({
-  sha,
-  spec,
-  packageRoot = resolve("packages/api-client")
-}) {
+// Compare only the committed Web contract. This path never generates or
+// validates the Admin runtime schema bundle.
+export async function verifyApiContract({ sha, spec }) {
   validateApiSha(sha);
   assert.ok(
     typeof spec === "string" && Buffer.byteLength(spec) <= MAX_SPEC_BYTES,
     "API contract exceeds the maximum size"
   );
-  const temp = await mkdtemp(resolve(packageRoot, ".api-compat-"));
-  try {
-    const specPath = resolve(temp, "openapi.json");
-    await writeFile(specPath, spec);
-    await mkdir(resolve(temp, "scripts"));
-    await mkdir(resolve(temp, "src"));
-    await copyFile(
-      resolve(packageRoot, "scripts/sync-openapi.mjs"),
-      resolve(temp, "scripts/sync-openapi.mjs")
-    );
-    const generated = spawnSync(
-      process.execPath,
-      [resolve(temp, "scripts/sync-openapi.mjs")],
-      {
-        env: {
-          ...process.env,
-          OPENAPI_SOURCE: specPath,
-          OPENAPI_OUTPUT_DIR: resolve(temp, "src"),
-          SYNC_OPENAPI_RUNTIME_ONLY: "0"
-        },
-        encoding: "utf8",
-        timeout: 60000
-      }
-    );
-    assert.equal(
-      generated.status,
-      0,
-      `cannot derive frontend contract: ${generated.stderr}`
-    );
-    const files = [
-      "openapi.snapshot.json",
-      "admin-word-v3.runtime-schema.json"
-    ];
-    for (const name of files) {
-      const actual = JSON.parse(
-        await readFile(resolve(temp, "src", name), "utf8")
-      );
-      const expected = JSON.parse(
-        await readFile(resolve(packageRoot, "src", name), "utf8")
-      );
-      compareApiContract(actual, expected, name);
-    }
-    return {
-      api_sha: sha,
-      spec_sha256: createHash("sha256").update(spec).digest("hex"),
-      checked_files: files
-    };
-  } finally {
-    await rm(temp, { recursive: true, force: true });
-  }
+  const expected = JSON.parse(
+    await readFile(
+      new URL(
+        "../packages/api-client/scripts/web.contract.json",
+        import.meta.url
+      ),
+      "utf8"
+    )
+  );
+  verifyConsumerContract(JSON.parse(spec), expected, "web");
+  return {
+    api_sha: sha,
+    spec_sha256: createHash("sha256").update(spec).digest("hex"),
+    consumer: "web",
+    checked_files: ["web.contract.json"]
+  };
 }

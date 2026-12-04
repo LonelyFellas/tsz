@@ -22,6 +22,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "sync:openapi": "node scripts/sync-openapi.mjs",
+    "sync:consumer-contract": "node scripts/sync-consumer-contract.mjs",
     "smoke": "node scripts/smoke-endpoints.mjs"
   },
   "dependencies": {

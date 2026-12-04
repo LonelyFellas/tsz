@@ -190,6 +190,16 @@ try {
 
   const contracts = path.join(output, "contracts");
   await mkdir(contracts);
+  for (const filename of [
+    "consumer-contract.mjs",
+    "web.contract.json",
+    "admin.contract.json"
+  ]) {
+    await cp(
+      path.join(root, "packages/api-client/scripts", filename),
+      path.join(contracts, filename)
+    );
+  }
   await cp(
     path.join(staging, "api-client/openapi.snapshot.json"),
     path.join(contracts, "openapi.snapshot.json")

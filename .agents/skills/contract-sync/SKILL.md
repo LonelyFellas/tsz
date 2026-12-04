@@ -25,6 +25,13 @@ env -u SYNC_OPENAPI_RUNTIME_ONLY OPENAPI_SOURCE="$tsz_backend_root/docs/openapi.
 
 ## 前端验证
 
+发布门禁使用 `packages/api-client/scripts/{web,admin}.contract.json`。端点工厂或直接请求变化时，同步 `consumer-operations.json` 并通过端点契约测试核对实际调用。新增或移除业务分支依赖的机器码时，同步对应端的 `consumer-error-codes.json`。仅重新生成受影响端的发布快照。Admin 通过共享包版本更新接收其快照。
+
+```bash
+pnpm --filter @tsz/api-client sync:consumer-contract web "$tsz_backend_root/docs/openapi.json"
+pnpm --filter @tsz/api-client sync:consumer-contract admin "$tsz_backend_root/docs/openapi.json"
+```
+
 检查本次 method/path、错误/状态码、字段可选性/nullable、枚举及权限分支；严格 runtime 可能拒绝新增响应字段，新客户端也可能无法接受旧 API 缺字段。
 重点核对 `endpoints.contract.test.ts`、`runtime-schema.test.ts` 及相关业务契约测试。运行受影响契约文件；完成同步须有本次输入的 `pnpm --filter @tsz/api-client test` 和受影响类型检查证据。紧接 ship 时类型检查可由正常 hooks 承接，其余同状态证据共享，不另叠全量门。
 

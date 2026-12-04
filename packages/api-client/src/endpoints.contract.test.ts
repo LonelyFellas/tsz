@@ -10,6 +10,10 @@ import { createAdminEndpoints } from "./admin";
 import runtimeSchemaBundle from "./admin-word-v3.runtime-schema.json";
 import { createEndpoints } from "./endpoints";
 import snapshot from "./openapi.snapshot.json";
+import inventories from "../scripts/consumer-operations.json";
+import consumerErrorCodes from "../scripts/consumer-error-codes.json";
+import webContract from "../scripts/web.contract.json";
+import adminContract from "../scripts/admin.contract.json";
 
 // 契约测试:把 createEndpoints 实际发出的每条 (method, path) 与后端权威 spec 的
 // 路径快照(openapi.snapshot.json,由 `pnpm --filter @tsz/api-client sync:openapi` 生成)对账。
@@ -2267,4 +2271,58 @@ it("默认共享配置的 GET/PUT 与 catalog 来自同一后端契约", () => {
   );
   expect(snapshot.schemas.FormSharingGroup.properties.members.minItems).toBe(2);
   expect(snapshot.schemas.FormSharingGroup.additionalProperties).toBe(false);
+});
+
+describe("consumer release inventories", () => {
+  it("records every supported operation from the app factories and direct calls", () => {
+    const byFactory = (calls: { method: string; path: string }[]) =>
+      calls
+        .map(normalize)
+        .filter((c) => !PENDING.has(c.key))
+        .map((c) => {
+          const match = Object.entries(specPaths)
+            .filter(
+              ([path, methods]) =>
+                methods.includes(c.method) &&
+                new RegExp(
+                  "^" +
+                    path.replace(/\{[^}]+\}/g, "[^/]+").replace(/[.]/g, "\\.") +
+                    "$"
+                ).test(c.path)
+            )
+            .sort(([a], [b]) => a.split("{").length - b.split("{").length)[0];
+          expect(match, c.key).toBeDefined();
+          return c.method + " /api/v1" + match![0];
+        });
+    const unique = (keys: string[]) => [...new Set(keys)].sort();
+    expect(inventories.web).toEqual(
+      unique([
+        ...byFactory(collectCalls((http) => createEndpoints(http))),
+        "head /api/v1/auth/refresh"
+      ])
+    );
+    expect(inventories.admin).toEqual(
+      unique([
+        ...byFactory(
+          collectCalls((http) => createAdminEndpoints(http), "/admin")
+        ),
+        "head /api/v1/admin/auth/refresh",
+        "get /api/v1/i18n/capabilities"
+      ])
+    );
+    expect(Object.keys(webContract.operations)).toEqual(inventories.web);
+    expect(Object.keys(adminContract.operations)).toEqual(inventories.admin);
+    expect(webContract.errorCodes).toEqual(consumerErrorCodes.web);
+    expect(adminContract.errorCodes).toEqual(consumerErrorCodes.admin);
+  });
+
+  it("retains coverage for every schema used by the strict runtime decoders", () => {
+    const components = {
+      ...webContract.components,
+      ...adminContract.components
+    };
+    for (const name of Object.keys(runtimeSchemaBundle.$defs)) {
+      expect(components).toHaveProperty(["#/components/schemas/" + name]);
+    }
+  });
 });
