@@ -336,6 +336,12 @@ async function main() {
           app_version: process.env.TSZ_APP_VERSION
         })
       );
+      if (process.env.DEPLOY_TARGET === "production") {
+        await cp(
+          path.join(artifact, "version.json"),
+          path.join(artifact, "apps/web/public/version.json")
+        );
+      }
       command("bash", [
         "-c",
         'source "$1"; trap stop_standalone_boot EXIT; verify_standalone_boot "$2" apps/web/server.js',
