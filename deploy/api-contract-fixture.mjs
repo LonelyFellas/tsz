@@ -20,7 +20,7 @@ export async function contractFixture(t) {
   const target = {
     version: 1,
     environment: "tshb-test",
-    repository: "LonelyFellas/tsz-rust",
+    repository: "Nyaapet/tsz-rust",
     sha
   };
   const contract = {

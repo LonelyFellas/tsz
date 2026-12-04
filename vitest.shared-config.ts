@@ -5,16 +5,16 @@ export const vitestProjects = [
   "packages/ui",
   "packages/api-client",
   "packages/voice-editor",
-  "apps/web",
-  "apps/admin"
+  "apps/web"
 ];
 
 export const coverageCollectionConfig = {
   provider: "v8" as const,
   reportsDirectory: "./coverage",
-  // 覆盖率聚焦运行时逻辑：各 package + web/admin 的业务与请求层。
+  // 收集 Web 和共用包的运行时覆盖率。
   include: [
     "packages/shared/src/**",
+    "packages/frontend-core/src/**",
     "packages/ui/src/**",
     "packages/api-client/src/**",
     "packages/voice-editor/src/**",
@@ -22,10 +22,7 @@ export const coverageCollectionConfig = {
     "apps/web/src/features/placement/**",
     "apps/web/src/lib/**",
     "apps/web/src/i18n/**",
-    "apps/web/src/stores/**",
-    "apps/admin/src/features/**",
-    "apps/admin/src/lib/**",
-    "apps/admin/src/components/**"
+    "apps/web/src/stores/**"
   ],
   exclude: [
     "**/index.ts",
@@ -36,24 +33,13 @@ export const coverageCollectionConfig = {
     "apps/web/src/lib/query-client.ts",
     // SEO 常量单一来源，纯文案对象无逻辑分支。
     "apps/web/src/lib/site.ts",
-    // 根布局渲染 <html>/<body> 装配壳，不纳入单测。
-    "apps/admin/src/app/layout.tsx",
     // 定级测试(placement):流程编排(PlacementFlow)与各屏组件已有 jsdom
     // 集成测试(PlacementFlow.test.tsx,经注入的假 client 驱动全部分支);
     // 仅 SwipeCard 依赖 PointerEvent 手势/pointer capture/WAAPI 动画,
     // jsdom 无法有效驱动(按钮/键盘路径已随流程测试覆盖)；真实滑卡手势需浏览器验收。
     "apps/web/src/features/placement/components/SwipeCard.tsx",
     // mock↔http 装配点,单行无逻辑分支(同 query-client.ts)。
-    "apps/web/src/features/placement/lib/client.ts",
-    // 智能词库已接真实接口:纯逻辑层(mapping/listQuery/labels/editorConstants)
-    // 纳入应用覆盖率报告;下面两类仍排除——
-    // ① legacy .tsx 表单/表格装配与交互组件:由 WordEditor/pages 冒烟测试保底,
-    //    TODO(智能词库): 补组件级交互测试(保存冲突 409、发布 422 详情、关联词选择)后移除;
-    //    新版 word-creation 向导包含大量业务分支且已有组件测试，必须纳入覆盖率报告。
-    // ② api.ts 是 React Query 薄装配(useQuery/useMutation 包 api.words.*),无业务分支。
-    "apps/admin/src/features/dictionary/*.tsx",
-    "apps/admin/src/features/dictionary/word-editor/**/*.tsx",
-    "apps/admin/src/features/dictionary/api.ts"
+    "apps/web/src/features/placement/lib/client.ts"
   ]
 };
 

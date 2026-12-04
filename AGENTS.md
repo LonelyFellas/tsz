@@ -1,6 +1,6 @@
 # AGENTS.md
 
-天生会背 — 词汇学习平台前端 monorepo（pnpm + turbo，Node = 24.19.0）。
+天生会背 — 词汇学习平台 C 端 Web（pnpm + turbo，Node = 24.19.0）。
 后端正从独立仓库 tsz-go（Go）重写迁移至 tsz-rust（Rust，同上级目录），
 前端已切到 tsz-rust 对接；具体端点能力以当前后端 OpenAPI、实现及 api-client 契约测试
 PENDING 白名单为准。本仓库负责前端与部署编排。
@@ -53,13 +53,13 @@ Superpowers 不可用时使用上述本地技能及项目规则完成任务，�
 ## 布局
 
 - `apps/web` — C 端，Next App Router + tailwind + `@tsz/ui`。对体验/性能/SEO 有硬要求。
-- `apps/admin` — 平台后台，Vite + React Router + TanStack Query + `@tsz/ui/admin/*`，品牌蓝 #2053FF。
+- 平台后台迁入 [Nyaapet/tsz-admin](https://github.com/Nyaapet/tsz-admin)，迁移进展见 [拆仓方案](docs/features/split-frontend-repositories/plan.md)。
 - `packages/types` — 后端 wire 类型镜像；`packages/shared` — 共享逻辑（含鉴权内核）；
   `packages/api-client` — 请求层；`packages/ui` — 分入口提供 Web 与后台控件；`packages/config` — 共享配置。
 
 ## 常用命令
 
-- `pnpm dev`（web）/ `pnpm dev:admin` / `pnpm dev:all`
+- `pnpm dev`（Web）
 - `pnpm test` / `pnpm test:cov`（生成覆盖率报告，规则与 CI 一致）
 - `pnpm typecheck` / `pnpm lint` / `pnpm format`
 - **本地验收 web 用 `pnpm build` + `next start`，不要用 `next dev`**（Turbopack 内存暴涨会拖死机器）。
@@ -78,7 +78,7 @@ Superpowers 不可用时使用上述本地技能及项目规则完成任务，�
 - `@tsz/types` 全部 **snake_case，1:1 镜像后端的 JSON wire 格式**，前端不做命名转换层
   （http 层纯 parse）。组件 props / 本地 state 是例外，用 camelCase。
 - 复用优先级：逻辑 → `@tsz/shared`，类型 → `@tsz/types`，请求 → `@tsz/api-client`；
-  Web 组件使用 `@tsz/ui/components`，后台按用途导入 `@tsz/ui/admin/*`。
+  Web 组件使用 `@tsz/ui/components`。
 
 ### 鉴权
 
@@ -95,17 +95,6 @@ Superpowers 不可用时使用上述本地技能及项目规则完成任务，�
   原型图只作功能参照，不照搬视觉，功能不能少。
 - `.dark` 主题 class 加在 `<html>` 上会被 React 水合剥掉：须在水合后的 layout effect
   里重新断言；`useTheme` 状态从 localStorage 派生，不读 DOM。
-
-### admin（后台组件）
-
-- 修改后台页面、样式或 `packages/ui/src/admin` 前，先读 [Admin 界面规范](apps/admin/style.md)，再核对其中最接近的样板。沿用现有业务布局，以共享设计变量和控件统一细节；通用设计技能服从项目规范。公共规则改变时同步更新规范、变量及受影响样板，不能只在页面覆盖。
-- 后台样式改动须通过 `pnpm check:admin-ui`（偏差基线只降不升，修复后运行 `pnpm check:admin-ui:tighten`），交付前按规范第 8 节逐条自查。
-- 后台及共享语音编辑器使用项目控件与 Lucide 图标，沿用品牌蓝 #2053FF、中文日期与 Day.js。
-- 普通表单使用 `@tsz/ui/admin/forms`；复杂草稿继续由业务模型持有。仅更换 UI 组件，不改变业务行为、接口或持久化格式。
-- reader 入口不依赖 AntD、MUI、Emotion 或后台 Provider；C 端保留现有设计体系。
-- 基础输入和按钮可从已有 shadcn 控件独立入口复用，词库页面的 Tailwind utilities 保持局部作用域。业务数组以稳定业务 ID 为 key；服务端分页保持 1 基。
-- 日期范围只有完整有效或明确清空时提交。弹窗 pending、取消及失败保留现有业务状态。
-- 隐藏面板采用 hidden / aria-hidden / inert；字段定位聚焦实际控件，测试保留 matchMedia / ResizeObserver 垫片。
 
 ## 质量门
 

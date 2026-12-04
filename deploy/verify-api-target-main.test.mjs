@@ -26,7 +26,7 @@ test("deployment target must match backend main", async () => {
     JSON.stringify({
       version: 1,
       environment: "tshb-test",
-      repository: "LonelyFellas/tsz-rust",
+      repository: "Nyaapet/tsz-rust",
       sha
     })
   );

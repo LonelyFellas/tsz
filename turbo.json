@@ -10,16 +10,6 @@
     "lint": {
       "dependsOn": ["^build"]
     },
-    "@tsz/ui#lint": {
-      "dependsOn": ["^build"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/scripts/check-admin-ui*.mjs",
-        "$TURBO_ROOT$/scripts/admin-ui-baseline.json",
-        "$TURBO_ROOT$/apps/admin/src/**/*.css",
-        "$TURBO_ROOT$/apps/admin/src/**/*.tsx"
-      ]
-    },
     "typecheck": {
       "dependsOn": ["^build"]
     },

@@ -15,7 +15,7 @@ function run(overrides = {}) {
     head_branch: "main",
     head_sha: SHA,
     event: "workflow_run",
-    repository: { full_name: "LonelyFellas/tsz-rust" },
+    repository: { full_name: "Nyaapet/tsz-rust" },
     run_attempt: 2,
     status: "in_progress",
     conclusion: null,

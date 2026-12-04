@@ -61,7 +61,7 @@ test("preflight accepts only a fixed authoritative target, never a branch or arb
   const target = {
     version: 1,
     environment: "tshb-test",
-    repository: "LonelyFellas/tsz-rust",
+    repository: "Nyaapet/tsz-rust",
     sha: "a".repeat(40)
   };
   assert.equal(validateApiTarget(target), target);
@@ -86,7 +86,7 @@ test("the public contract request is pinned, bounded and has no authorization he
       called = true;
       assert.equal(
         url,
-        `https://raw.githubusercontent.com/LonelyFellas/tsz-rust/${sha}/docs/openapi.json`
+        `https://raw.githubusercontent.com/Nyaapet/tsz-rust/${sha}/docs/openapi.json`
       );
       assert.deepEqual(options.headers, { Accept: "application/json" });
       assert.equal(options.redirect, "error");

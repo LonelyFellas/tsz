@@ -10,8 +10,6 @@
     "./core": "./src/core/index.ts",
     "./types": "./src/types.ts",
     "./reader": "./src/reader/index.ts",
-    "./editor": "./src/editor/index.ts",
-    "./styles.css": "./src/styles.css",
     "./fonts.css": "./src/fonts.css",
     "./reader.css": "./src/reader.css"
   },
@@ -23,7 +21,6 @@
   "dependencies": {
     "@tsz/shared": "workspace:*",
     "@tsz/types": "workspace:*",
-    "@tsz/ui": "workspace:*",
     "lucide-react": "^1.52.0"
   },
   "peerDependencies": {

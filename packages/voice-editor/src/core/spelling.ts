@@ -1,6 +1,6 @@
 import { liaisonAdjustment } from "./liaison";
 import type { RichTextV2V3 } from "@tsz/types";
-import { graphemes } from "../editor/next/tokens";
+import { graphemes } from "./tokens";
 import { normalizeRichTextV2 } from "./normalize";
 import { editRichText } from "./edit-text";
 

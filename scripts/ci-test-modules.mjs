@@ -9,48 +9,16 @@ export const vitestProjectNames = [
   "ui",
   "api-client",
   "voice-editor",
-  "web",
-  "admin"
+  "web"
 ];
 
 export const ciTestModules = [
   {
     name: "packages",
     projects: ["shared", "ui", "api-client", "voice-editor"],
-    filters: ["packages"],
-    shard: null
+    filters: ["packages"]
   },
-  { name: "web", projects: ["web"], filters: ["apps/web"], shard: null },
-  {
-    name: "admin-1",
-    projects: ["admin"],
-    filters: ["apps/admin"],
-    shard: "1/5"
-  },
-  {
-    name: "admin-2",
-    projects: ["admin"],
-    filters: ["apps/admin"],
-    shard: "2/5"
-  },
-  {
-    name: "admin-3",
-    projects: ["admin"],
-    filters: ["apps/admin"],
-    shard: "3/5"
-  },
-  {
-    name: "admin-4",
-    projects: ["admin"],
-    filters: ["apps/admin"],
-    shard: "4/5"
-  },
-  {
-    name: "admin-5",
-    projects: ["admin"],
-    filters: ["apps/admin"],
-    shard: "5/5"
-  }
+  { name: "web", projects: ["web"], filters: ["apps/web"] }
 ].map((module) => ({
   ...module,
   artifact: `vitest-blob-${module.name}`,
@@ -64,12 +32,6 @@ function assertSafeName(value, label) {
   if (!/^[a-z0-9-]+$/.test(value)) {
     throw new Error(`${label} must be a safe lowercase name: ${value}`);
   }
-}
-
-function parseShard(shard, moduleName) {
-  const match = /^(\d+)\/(\d+)$/.exec(shard ?? "");
-  if (!match) throw new Error(`${moduleName} has an invalid shard: ${shard}`);
-  return { index: Number(match[1]), count: Number(match[2]) };
 }
 
 export function validateModuleManifest(
@@ -90,7 +52,6 @@ export function validateModuleManifest(
   const uniqueArtifacts = new Set();
   const uniqueOutputFiles = new Set();
   const projectCounts = new Map(projects.map((project) => [project, 0]));
-  const adminShards = [];
 
   for (const module of modules) {
     assertSafeName(module.name, "module name");
@@ -134,39 +95,14 @@ export function validateModuleManifest(
       }
       projectCounts.set(project, projectCounts.get(project) + 1);
     }
-
-    if (module.name.startsWith("admin-")) {
-      if (module.projects.length !== 1 || module.projects[0] !== "admin") {
-        throw new Error(`${module.name} must select only the admin project`);
-      }
-      adminShards.push(parseShard(module.shard, module.name));
-    } else if (module.shard !== null) {
-      throw new Error(`${module.name} must not define a shard`);
-    }
   }
 
-  for (const project of projects) {
-    const expectedCount = project === "admin" ? adminShards.length : 1;
-    if (projectCounts.get(project) !== expectedCount) {
+  for (const [project, count] of projectCounts) {
+    if (count !== 1) {
       throw new Error(
-        `${project} must be covered ${expectedCount} time(s), received ${projectCounts.get(project)}`
+        `${project} must be covered 1 time(s), received ${count}`
       );
     }
-  }
-
-  const shardCounts = new Set(adminShards.map((shard) => shard.count));
-  if (shardCounts.size !== 1) {
-    throw new Error("admin shards must use the same denominator");
-  }
-  const shardCount = adminShards[0]?.count ?? 0;
-  const shardIndexes = adminShards
-    .map((shard) => shard.index)
-    .sort((left, right) => left - right);
-  if (
-    shardCount !== adminShards.length ||
-    shardIndexes.some((index, offset) => index !== offset + 1)
-  ) {
-    throw new Error("admin shards must form the complete range 1/N..N/N");
   }
 
   return modules;
@@ -236,19 +172,15 @@ export function buildModuleVitestArgs(
     ".vitest-reports",
     module.blobFile
   );
-  const runnerArgs = buildCoverageVitestArgs(
-    module.projects.includes("admin") ? ["--maxWorkers=1"] : []
-  );
+  const runnerArgs = buildCoverageVitestArgs([]);
   return [
-    // 后台大表单并行会争抢 CPU；两种模式保持相同分片、用例、超时与 worker 数。
     ...runnerArgs.filter((argument) => coverage || argument !== "--coverage"),
     "--config=vitest.ci-shard.config.ts",
     "--reporter=default",
     "--reporter=blob",
     "--reporter=./scripts/ci-test-inventory-reporter.mjs",
     `--outputFile.blob=${blobPath}`,
-    ...module.filters.map((filter) => resolve(repositoryRoot, filter)),
-    ...(module.shard ? [`--shard=${module.shard}`] : [])
+    ...module.filters.map((filter) => resolve(repositoryRoot, filter))
   ];
 }
 
