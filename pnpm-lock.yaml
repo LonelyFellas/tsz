@@ -195,13 +195,35 @@ importers:
         version: 8.67.0(eslint@10.16.0(jiti@2.7.0))(typescript@6.0.3)
 
   packages/frontend-core:
+    dependencies:
+      i18next:
+        specifier: ^27.0.1
+        version: 27.0.1(typescript@6.0.3)
+      js-yaml:
+        specifier: 5.5.0
+        version: 5.5.0
+      prettier:
+        specifier: ^3.9.10
+        version: 3.9.10
+      react-i18next:
+        specifier: ^18.0.0
+        version: 18.0.0(i18next@27.0.1(typescript@6.0.3))(react@19.2.8)(typescript@6.0.3)
+      zustand:
+        specifier: ^5.0.16
+        version: 5.0.16(@types/react@19.2.18)(immer@11.1.17)(react@19.2.8)(use-sync-external-store@1.6.0(react@19.2.8))
     devDependencies:
       '@tsz/config':
         specifier: workspace:*
         version: link:../config
+      '@types/react':
+        specifier: ^19.2.18
+        version: 19.2.18
       eslint:
         specifier: ^10.16.0
         version: 10.16.0(jiti@2.7.0)
+      react:
+        specifier: ^19.2.8
+        version: 19.2.8
       typescript:
         specifier: ^6.0.3
         version: 6.0.3

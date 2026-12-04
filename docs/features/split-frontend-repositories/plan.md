@@ -69,3 +69,15 @@
 - [PR #2](https://github.com/Nyaapet/tsz-admin/pull/2) 接入主线 push CI 成功后的测试环境发布。SSH 凭据限定在 `tshb-test` 环境和 `main` 分支。任一凭据缺失或主机、用户无效都会在连接前失败，本地已逐项演练。独立审查两轮，最终提交无剩余 P0–P2。
 - 2026-12-04 11:39 SGT，`tshb-test` 自动验收 Admin `1.1.5`，提交 `cb2e3695f3803fcdd6f71c4b7861d89b915c9696`。[主线 CI](https://github.com/Nyaapet/tsz-admin/actions/runs/47259963466) attempt 1 全绿并自动触发 [部署 run](https://github.com/Nyaapet/tsz-admin/actions/runs/47260768807)。部署使用 CI 包，正式验收的制品 SHA-256 为 `8d5dc9ea0b2ce7aecf1cc7aef4af6c8807fe97996a72411760b0053a3baa9294`。
 - 独立复查 HTTPS 版本、登录入口 HTTP 200、匿名 Admin API HTTP 401、新旧包摘要和发布清理。前后对账确认 Web 活动版本、共享路由和线上 API 一致，上一版 Admin `1.1.3` 可查。
+
+### Web 独立发布验收
+
+- [PR #1066](https://github.com/Nyaapet/tsz/pull/1066) 已合并至 `Nyaapet/tsz`。最终提交独立审查一轮，无 P0–P2。PR CI 的 Linux Nginx 发布事务测试通过，主线精确源码复用了同树的 PR 覆盖率结果。
+- 2026-12-04 12:28 SGT，`tshb-test` 自动验收 Web `1.0.2741`，提交 `31c052da9dbe3ca86656760548e9be3dc93f8291`。[主线 CI](https://github.com/Nyaapet/tsz/actions/runs/47265992210) attempt 1 只生成 Web 包，并触发 [自动部署](https://github.com/Nyaapet/tsz/actions/runs/47266374333)。验收制品 SHA-256 为 `763cd5eafbbdbbad64412c0aa7db79476b82901fac5d2b2b0e7b7c6b839ac55e`。Web 槽位 3101、HTTPS 首页 200、匿名 API 401、Sharp 缩图和发布暂存清理均通过。上一份 Web 制品回执和摘要复算通过。
+- Admin 仍由 `Nyaapet/tsz-admin@cb2e3695` 服务，版本 `1.1.5`。活动链接和回执的发布前后比较一致，Admin 的独立自动部署 workflow 仍启用。实际 Rust API 仍为 `c18f9873`。
+
+### 固定版本共享包
+
+- 共用鉴权、API 客户端、wire 类型、国际化与语音只读源码以 `tsz` 为准。发包工作流将源码编译为 ESM 和声明，并随包提供只读样式、字体及相同版本的 API 契约。Admin 保留负责界面编辑的代码，原有 `@tsz/*` 公共入口转发到发布包。
+- 两个仓库均为公开仓库，共享包通过 `tsz` 的 `frontend-core-v<version>` GitHub Release 发行。Admin 的 manifest 和锁文件记录确切 tarball URL 与完整性摘要。该标签与应用发布标签分开，发布包与升级包各自有明确触发入口。
+- 交付顺序为 Web 主线验证、发布共享包、Admin 更新锁文件并通过独立 CI、各自测试环境部署。Admin 的候选发布使用从锁定包导入的生成器和契约快照核对线上 API。切换后比较两端制品与部署回执。

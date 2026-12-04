@@ -105,6 +105,7 @@ export async function verifyApiContract({
         env: {
           ...process.env,
           OPENAPI_SOURCE: specPath,
+          OPENAPI_OUTPUT_DIR: resolve(temp, "src"),
           SYNC_OPENAPI_RUNTIME_ONLY: "0"
         },
         encoding: "utf8",

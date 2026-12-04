@@ -20,11 +20,9 @@ const source =
   process.env.OPENAPI_SOURCE ??
   resolve(here, "../../../../tsz-rust/docs/openapi.json");
 // 放进 src/:契约测试可直接 import(免 node 类型、免 rootDir 越界)。
-const out = resolve(here, "../src/openapi.snapshot.json");
-const runtimeSchemaOut = resolve(
-  here,
-  "../src/admin-word-v3.runtime-schema.json"
-);
+const output = process.env.OPENAPI_OUTPUT_DIR ?? resolve(here, "../src");
+const out = resolve(output, "openapi.snapshot.json");
+const runtimeSchemaOut = resolve(output, "admin-word-v3.runtime-schema.json");
 const runtimeOnly = process.env.SYNC_OPENAPI_RUNTIME_ONLY === "1";
 
 const API_PREFIX = "/api/v1";

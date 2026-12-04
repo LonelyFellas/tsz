@@ -1,6 +1,6 @@
 {
   "name": "@nyaapet/tsz-frontend-core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "repository": {
     "type": "git",
@@ -15,8 +15,6 @@
     "./resource-recovery": "./src/resource-recovery.ts"
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com",
-    "access": "restricted",
     "exports": {
       "./request-deadline": {
         "types": "./dist/request-deadline.d.ts",
@@ -25,18 +23,108 @@
       "./resource-recovery": {
         "types": "./dist/resource-recovery.d.ts",
         "default": "./dist/resource-recovery.js"
-      }
+      },
+      "./types": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/types/index.js"
+      },
+      "./api-client": {
+        "types": "./dist/api-client/index.d.ts",
+        "default": "./dist/api-client/index.js"
+      },
+      "./api-client/http": {
+        "types": "./dist/api-client/http.d.ts",
+        "default": "./dist/api-client/http.js"
+      },
+      "./shared": {
+        "types": "./dist/shared/index.d.ts",
+        "default": "./dist/shared/index.js"
+      },
+      "./shared/format": {
+        "types": "./dist/shared/format.d.ts",
+        "default": "./dist/shared/format.js"
+      },
+      "./shared/auth": {
+        "types": "./dist/shared/auth/index.d.ts",
+        "default": "./dist/shared/auth/index.js"
+      },
+      "./shared/auth/tokenManager": {
+        "types": "./dist/shared/auth/tokenManager.d.ts",
+        "default": "./dist/shared/auth/tokenManager.js"
+      },
+      "./shared/recovery": {
+        "types": "./dist/shared/recovery/index.d.ts",
+        "default": "./dist/shared/recovery/index.js"
+      },
+      "./shared/i18n": {
+        "types": "./dist/shared/i18n/index.d.ts",
+        "default": "./dist/shared/i18n/index.js"
+      },
+      "./shared/i18n/react": {
+        "types": "./dist/shared/i18n/react.d.ts",
+        "default": "./dist/shared/i18n/react.js"
+      },
+      "./shared/i18n/preferences": {
+        "types": "./dist/shared/i18n/preferences.d.ts",
+        "default": "./dist/shared/i18n/preferences.js"
+      },
+      "./voice": {
+        "types": "./dist/voice-editor/index.d.ts",
+        "default": "./dist/voice-editor/index.js"
+      },
+      "./voice/core": {
+        "types": "./dist/voice-editor/core/index.d.ts",
+        "default": "./dist/voice-editor/core/index.js"
+      },
+      "./voice/core/*": {
+        "types": "./dist/voice-editor/core/*.d.ts",
+        "default": "./dist/voice-editor/core/*.js"
+      },
+      "./voice/marks": {
+        "types": "./dist/voice-editor/marks/index.d.ts",
+        "default": "./dist/voice-editor/marks/index.js"
+      },
+      "./voice/marks/*": {
+        "types": "./dist/voice-editor/marks/*.d.ts",
+        "default": "./dist/voice-editor/marks/*.js"
+      },
+      "./voice/reader": {
+        "types": "./dist/voice-editor/reader/index.d.ts",
+        "default": "./dist/voice-editor/reader/index.js"
+      },
+      "./voice/types": {
+        "types": "./dist/voice-editor/types.d.ts",
+        "default": "./dist/voice-editor/types.js"
+      },
+      "./shared/fonts.css": "./dist/shared/fonts.css",
+      "./voice/fonts.css": "./dist/voice-editor/fonts.css",
+      "./voice/reader.css": "./dist/voice-editor/reader.css",
+      "./contracts/sync-openapi.mjs": "./dist/contracts/sync-openapi.mjs",
+      "./contracts/openapi.snapshot.json": "./dist/contracts/openapi.snapshot.json",
+      "./contracts/admin-word-v3.runtime-schema.json": "./dist/api-client/admin-word-v3.runtime-schema.json"
     }
   },
   "scripts": {
     "build": "tsc",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "prepack": "pnpm build"
+    "prepack": "node scripts/prepare-release.mjs"
   },
   "devDependencies": {
     "@tsz/config": "workspace:*",
     "eslint": "^10.16.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "@types/react": "^19.2.18",
+    "react": "^19.2.8"
+  },
+  "dependencies": {
+    "i18next": "^27.0.1",
+    "js-yaml": "5.5.0",
+    "prettier": "^3.9.10",
+    "react-i18next": "^18.0.0",
+    "zustand": "^5.0.16"
+  },
+  "peerDependencies": {
+    "react": "^19.2.8"
   }
 }
