@@ -157,16 +157,6 @@ export function buildConsumerContract(spec, surface, operations, errorCodes) {
     const decode = (segment) =>
       segment.replaceAll("~1", "/").replaceAll("~0", "~");
     const value = spec.components[decode(group)]?.[decode(name)];
-    if (
-      value === undefined &&
-      surface === "web" &&
-      reference === "#/components/schemas/LibrarySpace"
-    ) {
-      // The pinned Rust export already references this absent definition.
-      // Treat the gap as a baseline value so a new gap or a resolution is visible.
-      components[reference] = "unresolved";
-      continue;
-    }
     assert.ok(value !== undefined, `API component missing: ${reference}`);
     components[reference] = fingerprint(
       normalize(

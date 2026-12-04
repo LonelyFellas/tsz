@@ -288,7 +288,7 @@
     "#/components/schemas/LibraryRename": "8134701dccda201eeb9d38245d4518bfbb7a9c5bd524e0180c3dddfa2d200e1b",
     "#/components/schemas/LibrarySelection": "cb3d96ade1d4ee770a2a8da9acc3b2d26395ba882ef49578597458ae981f5969",
     "#/components/schemas/LibrarySelectionInput": "e08b2e8fdd69b4b642d025259a08958a9a71e4fa3667ddb9fcdb00074e4abbf1",
-    "#/components/schemas/LibrarySpace": "unresolved",
+    "#/components/schemas/LibrarySpace": "ec05ab111aec039d290a2f62edf5482c73a5151fddd1a12051222b3e761c87d3",
     "#/components/schemas/LocalizedNotification": "2cd517ccfbdcf8080c364d96d7b76529680aedc4656f6863b68f44955610a464",
     "#/components/schemas/LoginOtpRequest": "e60082695a1256c7ff9a8e86e263f228d369d9d39c0f76f701e2031c84b9f3e5",
     "#/components/schemas/LoginRequest": "898574ef9cf78fb4f0ccf7cf43bb45504c97c9b200448936230ddebe84723ff4",

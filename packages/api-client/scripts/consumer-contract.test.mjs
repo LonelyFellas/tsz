@@ -178,7 +178,7 @@ test("checks auth requirements, headers and required request fields", () => {
   );
 });
 
-test("allows only the observed LibrarySpace export gap and verifies the snapshot owner", () => {
+test("requires referenced schemas and validates the snapshot owner", () => {
   const { spec, web } = fixture();
   assert.throws(
     () => verifyConsumerContract(spec, web, "admin"),
@@ -190,12 +190,17 @@ test("allows only the observed LibrarySpace export gap and verifies the snapshot
     /component missing.*Profile/
   );
   spec.paths[webPath] = route("LibrarySpace");
-  const baseline = buildConsumerContract(spec, "web", ["get " + webPath], []);
-  assert.equal(
-    baseline.components["#/components/schemas/LibrarySpace"],
-    "unresolved"
+  assert.throws(
+    () => buildConsumerContract(spec, "web", ["get " + webPath], []),
+    /component missing.*LibrarySpace/
   );
-  spec.components.schemas.LibrarySpace = { type: "string" };
+  spec.components.schemas.LibrarySpace = {
+    type: "string",
+    enum: ["owned", "favorites"]
+  };
+  const baseline = buildConsumerContract(spec, "web", ["get " + webPath], []);
+  assert.doesNotThrow(() => verifyConsumerContract(spec, baseline, "web"));
+  spec.components.schemas.LibrarySpace.enum.pop();
   assert.throws(
     () => verifyConsumerContract(spec, baseline, "web"),
     /LibrarySpace/
