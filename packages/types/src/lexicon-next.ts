@@ -502,11 +502,14 @@ export interface NextSentenceDraftChange {
   variant: NextSentenceVariant;
 }
 
-export interface NextPublicationBase {
+interface NextPublicationRevision {
   base_revision: number;
   base_lifecycle_revision: number;
 }
-export interface NextPublishInput extends NextPublicationBase {
+export interface NextPublicationBase extends NextPublicationRevision {
+  poll_only?: boolean;
+}
+export interface NextPublishInput extends NextPublicationRevision {
   request_id: string;
   preview_token: string;
 }
