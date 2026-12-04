@@ -7,14 +7,11 @@
 #   /*        → web (Next SSR) / admin (static SPA) by subdomain
 # Before starting this stack, run ./deploy/ensure-docker-network.sh. The Rust
 # backend compose must run on the same Docker host and join this network too.
-# nginx (not the apps) proxies the API so the images stay backend-address-agnostic
-# — see deploy/nginx/conf.d/tsz.conf. admin ships as a static Vite bundle served
-# by its own nginx (apps/admin/Dockerfile); web stays a Next SSR node service.
+# The edge proxies API traffic. Web and Admin images come from their own
+# production-image workflows. See deploy/production-frontend.md.
 services:
   web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
+    image: ${TSZ_WEB_IMAGE:?Set the verified Web image ID}
     environment:
       PORT: "3000"
     expose:
@@ -24,9 +21,7 @@ services:
     restart: unless-stopped
 
   admin:
-    build:
-      context: .
-      dockerfile: apps/admin/Dockerfile
+    image: ${TSZ_ADMIN_IMAGE:?Set the verified Admin image ID}
     # 静态 SPA 由容器内 nginx 固定监听 :3001（见 apps/admin/deploy/nginx.conf），
     # 无需 PORT 环境变量。
     expose:

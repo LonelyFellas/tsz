@@ -206,6 +206,9 @@ jobs:
           node scripts/ci-metrics.mjs run test-deploy-provenance --
           pnpm test:deploy-provenance
 
+      - name: Test production CI source gate
+        run: node --test deploy/production-ci.test.mjs
+
       - name: Validate frontend retention systemd units
         run: >-
           systemd-analyze verify
