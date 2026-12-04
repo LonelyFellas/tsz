@@ -2,6 +2,50 @@ import { defineWebMessages } from "../catalog";
 export const webTask = /* @__PURE__ */ defineWebMessages(
   "webTask",
   {
+    handwriting_spelling: ["手写拼写", "手寫拼寫", "Handwriting"],
+    read_chinese_handwrite_english: [
+      "看中文，手写英文答案",
+      "看中文，手寫英文答案",
+      "Read Chinese and handwrite the English answer"
+    ],
+    handwriting_is_a_separate_question_type: [
+      "手写拼写单独练习",
+      "手寫拼寫單獨練習",
+      "Handwriting is practised separately"
+    ],
+    handwriting_unavailable_select_other_type: [
+      "手写识别暂不可用，请切换题型。",
+      "手寫辨識暫不可用，請切換題型。",
+      "Handwriting recognition is unavailable. Choose another question type."
+    ],
+    handwriting_board: ["手写白板", "手寫白板", "Handwriting board"],
+    handwriting_use_keyboard: ["使用键盘", "使用鍵盤", "Use keyboard"],
+    handwriting_use_ink: ["使用手写", "使用手寫", "Use handwriting"],
+    handwriting_undo: ["撤销一笔", "復原一筆", "Undo stroke"],
+    handwriting_clear: ["清空白板", "清空白板", "Clear board"],
+    handwriting_recognize: ["识别笔迹", "辨識筆跡", "Recognize handwriting"],
+    handwriting_recognizing: ["识别中…", "辨識中…", "Recognizing…"],
+    handwriting_cloud: [
+      "笔迹将发送至 MyScript 识别。",
+      "筆跡將傳送至 MyScript 辨識。",
+      "Handwriting is sent to MyScript for recognition."
+    ],
+    handwriting_empty_result: [
+      "没看清笔迹，请重写或使用键盘。",
+      "未能辨識筆跡，請重寫或使用鍵盤。",
+      "No handwriting recognized. Rewrite or use the keyboard."
+    ],
+    handwriting_failed: [
+      "识别失败，笔迹已保留，可以重试。",
+      "辨識失敗，筆跡已保留，可以重試。",
+      "Recognition failed. Your handwriting is still here. Try again."
+    ],
+    handwriting_result: ["识别结果", "辨識結果", "Recognized text"],
+    handwriting_confirm_result: [
+      "请核对识别结果，必要时可更正。",
+      "請核對辨識結果，必要時可更正。",
+      "Check the result and correct it if needed."
+    ],
     no_meanings_or_forms_apply_to_the_current_level_or_tier: [
       "当前等级或档位下没有适用的词义和词形",
       "當前等級或檔位下沒有適用的詞義和詞形",

@@ -98,6 +98,7 @@ export const RUNTIME_SCHEMA_ROOTS = [
   "LearningRunPage",
   "LearningQuestionPage",
   "LearningQuestionAudio",
+  "HandwritingRecognition",
   "LearningAnswerReceipt",
 
   "AccountDeletionRequest",

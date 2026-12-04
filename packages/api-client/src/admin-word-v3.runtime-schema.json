@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/zentao-286-spelling-audio/docs/openapi.json",
-  "_source_sha256": "0033744cb20b4366a255f6549dfb7a0f92df1870f271266d45ad3b4dc162d94f",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/handwriting-spelling/docs/openapi.json",
+  "_source_sha256": "4b9ce16558ab11071d15cc5bcfc796d09246f245422ab9192bbf424e7210c298",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -98,6 +98,7 @@
     "LearningRunPage",
     "LearningQuestionPage",
     "LearningQuestionAudio",
+    "HandwritingRecognition",
     "LearningAnswerReceipt",
     "WordlistInteractionStatsBatch",
     "WordlistInteractionState",
@@ -1775,6 +1776,7 @@
         "learning_settings_required",
         "learning_insufficient_questions",
         "learning_already_answered",
+        "handwriting_rate_limited",
         "word_list_conflict",
         "word_list_tip_limit",
         "word_list_audio_cost_changed",
@@ -2292,6 +2294,11 @@
         "voice_profile": { "$ref": "#/$defs/VoiceProfileV3" }
       },
       "additionalProperties": false
+    },
+    "HandwritingRecognition": {
+      "type": "object",
+      "required": ["text"],
+      "properties": { "text": { "type": "string" } }
     },
     "InboundReferenceKindV3": {
       "type": "string",

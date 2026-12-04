@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/zentao-286-spelling-audio/docs/openapi.json",
-  "_generatedAt": "2026-12-03T14:08:19.882Z",
+  "_source": "/Users/darwish/Dev/tsz-core/.worktrees/backend/handwriting-spelling/docs/openapi.json",
+  "_generatedAt": "2026-12-04T10:09:21.637Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -257,6 +257,7 @@
     "/me/learning-runs/{id}/answers": ["post"],
     "/me/learning-runs/{id}/questions": ["get"],
     "/me/learning-runs/{id}/questions/{question_id}/audio": ["get"],
+    "/me/learning-runs/{id}/questions/{question_id}/handwriting": ["post"],
     "/me/learning-settings": ["put"],
     "/me/learning-tasks": ["get", "post"],
     "/me/learning-tasks/preview": ["post"],
@@ -5547,6 +5548,21 @@
         "422": { "$ref": "#/components/schemas/ProblemDetails" }
       }
     },
+    "post /me/learning-runs/{id}/questions/{question_id}/handwriting": {
+      "request": { "$ref": "#/components/schemas/RecognizeHandwriting" },
+      "responses": {
+        "200": { "$ref": "#/components/schemas/HandwritingRecognition" },
+        "400": { "$ref": "#/components/schemas/ProblemDetails" },
+        "401": { "$ref": "#/components/schemas/ProblemDetails" },
+        "403": { "$ref": "#/components/schemas/ProblemDetails" },
+        "404": { "$ref": "#/components/schemas/ProblemDetails" },
+        "409": { "$ref": "#/components/schemas/ProblemDetails" },
+        "413": { "$ref": "#/components/schemas/ProblemDetails" },
+        "422": { "$ref": "#/components/schemas/ProblemDetails" },
+        "429": { "$ref": "#/components/schemas/ProblemDetails" },
+        "503": { "$ref": "#/components/schemas/ProblemDetails" }
+      }
+    },
     "put /me/learning-settings": {
       "request": { "$ref": "#/components/schemas/LearningSettings" },
       "responses": {
@@ -6478,6 +6494,7 @@
         "learning_settings_required",
         "learning_insufficient_questions",
         "learning_already_answered",
+        "handwriting_rate_limited",
         "word_list_conflict",
         "word_list_tip_limit",
         "word_list_audio_cost_changed",
@@ -9522,6 +9539,16 @@
       },
       "additionalProperties": false
     },
+    "InkPoint": {
+      "type": "object",
+      "required": ["x", "y", "t"],
+      "properties": {
+        "t": { "type": "integer", "format": "int32", "minimum": 0 },
+        "x": { "type": "number", "format": "float" },
+        "y": { "type": "number", "format": "float" }
+      },
+      "additionalProperties": false
+    },
     "LearningSchedule": {
       "type": "object",
       "required": ["start_date", "end_date"],
@@ -10699,6 +10726,20 @@
         "pronunciation_id": { "type": "string", "format": "uuid" },
         "revision": { "type": "string" },
         "use_spelling": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "RecognizeHandwriting": {
+      "type": "object",
+      "required": ["strokes"],
+      "properties": {
+        "strokes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/InkPoint" }
+          }
+        }
       },
       "additionalProperties": false
     },

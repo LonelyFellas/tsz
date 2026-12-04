@@ -185,10 +185,14 @@ function PlanForm({
             new Set(saved).size === saved.length &&
             saved.every(
               (type) =>
-                type === "spelling_zh_to_en" || type === "choice_zh_to_en"
+                type === "spelling_zh_to_en" ||
+                type === "choice_zh_to_en" ||
+                type === "handwriting_zh_to_en"
             )
           ) {
-            return saved as LearningQuestionType[];
+            return saved.includes("handwriting_zh_to_en")
+              ? ["handwriting_zh_to_en"]
+              : (saved as LearningQuestionType[]);
           }
         } catch {
           // Browser storage is optional; the server owns practice progress.
@@ -205,10 +209,14 @@ function PlanForm({
       // A storage restriction must not prevent starting the server-backed practice.
     }
   }, [selectionKey, questionTypes]);
-  const questionType = questionTypes.includes("choice_zh_to_en")
-    ? "choice_zh_to_en"
-    : "spelling_zh_to_en";
-  const mixedPractice = questionTypes.length === 2;
+  const handwriting = questionTypes.includes("handwriting_zh_to_en");
+  const choice = questionTypes.includes("choice_zh_to_en");
+  const questionType = handwriting
+    ? "handwriting_zh_to_en"
+    : choice
+      ? "choice_zh_to_en"
+      : "spelling_zh_to_en";
+  const mixedPractice = choice && questionTypes.includes("spelling_zh_to_en");
   const validQuestionTypes = questionTypes.length > 0;
   const capabilities = useQuery({
     queryKey: ["learning", userId, "capabilities"],
@@ -231,6 +239,9 @@ function PlanForm({
       true &&
     advertisedCapabilities.choice_policies?.includes("strict_tiered_v1") ===
       true;
+  const handwritingSupported =
+    advertisedCapabilities?.question_types.includes("handwriting_zh_to_en") ===
+    true;
   const mixedSupported =
     advertisedCapabilities?.choice_policies?.includes("mixed_tiered_v1") ===
     true;
@@ -240,6 +251,7 @@ function PlanForm({
     ) === true;
   const unsupportedSelection =
     (questionType === "choice_zh_to_en" && !choiceSupported) ||
+    (handwriting && !handwritingSupported) ||
     (mixedPractice && !mixedSupported) ||
     (directPractice && !directSupported);
   const [selected, setSelected] = useState<SelectedSource[]>(
@@ -302,6 +314,7 @@ function PlanForm({
             : ("strict_tiered_v1" as const)
         }
       : {}),
+    ...(handwriting ? { question_type: questionType } : {}),
     task_type: kind,
     wordlist_ids: selected.map((s) => s.wordlist.id),
     daily_question_count: kind === "daily" ? n : null,
@@ -354,7 +367,8 @@ function PlanForm({
         !validCount ||
         !validQuestionTypes ||
         unsupportedSelection ||
-        (questionType === "choice_zh_to_en" && !choiceSupported)
+        (questionType === "choice_zh_to_en" && !choiceSupported) ||
+        (handwriting && !handwritingSupported)
       ) {
         requestAnimationFrame(() =>
           form.current
@@ -681,7 +695,11 @@ function PlanForm({
                 {uiText("webTask:question_types")}
               </h2>
               <span className="text-xs text-foreground-muted sm:mt-1 sm:block">
-                {uiText("webTask:select_one_or_more")}
+                {uiText(
+                  handwritingSupported || handwriting
+                    ? "webTask:handwriting_is_a_separate_question_type"
+                    : "webTask:select_one_or_more"
+                )}
               </span>
             </div>
             <div>
@@ -706,44 +724,67 @@ function PlanForm({
                       "spelling_zh_to_en",
                       localText(webTask, "webTask:spelling"),
                       localText(webTask, "webTask:read_chinese_write_english")
+                    ],
+                    [
+                      "handwriting_zh_to_en",
+                      localText(webTask, "webTask:handwriting_spelling"),
+                      localText(
+                        webTask,
+                        "webTask:read_chinese_handwrite_english"
+                      )
                     ]
                   ] as const
-                ).map(([value, label, description]) => (
-                  <label
-                    key={value}
-                    className="flex min-h-16 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 py-2 has-checked:border-primary has-checked:bg-primary-muted has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
-                  >
-                    <input
-                      type="checkbox"
-                      name="question-type"
-                      value={value}
-                      className="size-4 shrink-0 accent-primary"
-                      checked={questionTypes.includes(value)}
-                      disabled={
-                        value === "choice_zh_to_en" &&
-                        !choiceSupported &&
-                        !questionTypes.includes(value)
-                      }
-                      aria-invalid={!validQuestionTypes}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setQuestionTypes((old) =>
-                          checked
-                            ? [...old, value]
-                            : old.filter((type) => type !== value)
-                        );
-                      }}
-                    />
-                    <span>
-                      <span className="block text-sm font-medium">
-                        {uiText(label)}
-                      </span>{" "}
-                      <span className="mt-1 block text-xs text-foreground-muted">
-                        {uiText(description)}
+                )
+                  .filter(
+                    ([value]) =>
+                      value !== "handwriting_zh_to_en" ||
+                      handwritingSupported ||
+                      handwriting
+                  )
+                  .map(([value, label, description]) => (
+                    <label
+                      key={value}
+                      className="flex min-h-16 cursor-pointer items-center gap-2 rounded-xl border border-border px-3 py-2 has-checked:border-primary has-checked:bg-primary-muted has-disabled:cursor-not-allowed has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+                    >
+                      <input
+                        type="checkbox"
+                        name="question-type"
+                        value={value}
+                        className="size-4 shrink-0 accent-primary"
+                        checked={questionTypes.includes(value)}
+                        disabled={
+                          ((value === "choice_zh_to_en" && !choiceSupported) ||
+                            (value === "handwriting_zh_to_en" &&
+                              !handwritingSupported)) &&
+                          !questionTypes.includes(value)
+                        }
+                        aria-invalid={!validQuestionTypes}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setQuestionTypes((old) => {
+                            if (!checked)
+                              return old.filter((type) => type !== value);
+                            if (value === "handwriting_zh_to_en")
+                              return [value];
+                            return [
+                              ...old.filter(
+                                (type) => type !== "handwriting_zh_to_en"
+                              ),
+                              value
+                            ];
+                          });
+                        }}
+                      />
+                      <span>
+                        <span className="block text-sm font-medium">
+                          {uiText(label)}
+                        </span>{" "}
+                        <span className="mt-1 block text-xs text-foreground-muted">
+                          {uiText(description)}
+                        </span>
                       </span>
-                    </span>
-                  </label>
-                ))}
+                    </label>
+                  ))}
               </fieldset>
               {!choiceSupported && !capabilitiesFailed && (
                 <p className="mt-2 text-xs text-foreground-muted">
@@ -758,6 +799,16 @@ function PlanForm({
                         )}
                 </p>
               )}
+              {handwriting &&
+                !handwritingSupported &&
+                !capabilities.isPending &&
+                !capabilitiesFailed && (
+                  <p className="mt-2 text-xs text-foreground-muted">
+                    {uiText(
+                      "webTask:handwriting_unavailable_select_other_type"
+                    )}
+                  </p>
+                )}
               {errors["question-types"] && (
                 <p
                   id="plan-question-types-message"
