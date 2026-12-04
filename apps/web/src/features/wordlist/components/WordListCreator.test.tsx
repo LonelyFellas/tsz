@@ -1,4 +1,5 @@
 import { InterfaceI18nProvider } from "@tsz/shared/i18n/react";
+import { browserQueryDefaults } from "@tsz/shared";
 import {
   act,
   fireEvent,
@@ -1034,6 +1035,36 @@ it("无匹配时创建自定义词，校验释义并保存稳定标识及注", a
       ]
     })
   );
+});
+
+it("再次搜索相同词条时能选中刚通过测评审核的词条", async () => {
+  const { QueryClient, QueryClientProvider } =
+    await import("@tanstack/react-query");
+  const client = new QueryClient({ defaultOptions: browserQueryDefaults });
+  const search = vi.mocked(api.wordList.suggestions);
+  search.mockResolvedValue({ items: [] });
+  renderWithProviders(
+    <QueryClientProvider client={client}>
+      <WordListCreator />
+    </QueryClientProvider>
+  );
+
+  const input = screen.getByPlaceholderText("输入单词或短语");
+  fireEvent.change(input, { target: { value: "apple" } });
+  await screen.findByRole("button", { name: "创建自定义词条" });
+  fireEvent.change(input, { target: { value: "appl" } });
+  await waitFor(() =>
+    expect(search).toHaveBeenLastCalledWith(
+      { q: "appl" },
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+  );
+
+  search.mockResolvedValue({ items: [candidate] });
+  fireEvent.change(input, { target: { value: "apple" } });
+  expect(
+    await screen.findByRole("button", { name: /apple\s*苹果/ })
+  ).toBeVisible();
 });
 
 it("搜索失败不把输入当作自定义词，也不能保存未选定行", async () => {
