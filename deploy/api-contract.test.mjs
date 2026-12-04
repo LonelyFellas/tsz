@@ -1,61 +1,19 @@
 import assert from "node:assert/strict";
-import { readFile, readdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { readFile, writeFile } from "node:fs/promises";
 import test from "node:test";
-import { verifyApiContract } from "./api-contract.mjs";
 import { contractFixture } from "./api-contract-fixture.mjs";
 
-test("the shared verifier uses isolated outputs and leaves tracked snapshots unchanged", async (t) => {
+test("live checks leave the selected Web snapshot untouched", async (t) => {
   const f = await contractFixture(t);
-  const file = join(f.packageRoot, "src/openapi.snapshot.json");
-  const before = await readFile(file, "utf8");
-  const result = await verifyApiContract({
-    sha: f.sha,
-    spec: JSON.stringify(f.spec),
-    packageRoot: f.packageRoot
-  });
-  assert.equal(result.api_sha, f.sha);
-  assert.match(result.spec_sha256, /^[0-9a-f]{64}$/);
-  assert.equal(result.checked_files.length, 2);
-  assert.equal(await readFile(file, "utf8"), before);
-  assert.ok(
-    !(await readdir(f.packageRoot)).some((name) =>
-      name.startsWith(".api-compat-")
-    )
-  );
+  const before = await readFile(f.contractFile, "utf8");
+  const spec = structuredClone(f.spec);
+  spec.components.schemas.Used.type = "number";
+  await writeFile(f.specFile, JSON.stringify(spec));
+  const result = f.run("check-api-contract.mjs");
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /web API contract differs: .*\/Used/);
+  assert.equal(await readFile(f.contractFile, "utf8"), before);
 });
-
-for (const scenario of ["schema", "runtime", "generator"]) {
-  test(`contract ${scenario} failure cannot change snapshots or leave a temporary tree`, async (t) => {
-    const f = await contractFixture(t);
-    const spec = structuredClone(f.spec);
-    if (scenario === "schema")
-      spec.fixture["openapi.snapshot.json"].schemas.Used.type = "number";
-    if (scenario === "runtime")
-      spec.fixture["admin-word-v3.runtime-schema.json"].$defs.Used.type =
-        "number";
-    if (scenario === "generator") spec.fail_generator = true;
-    await assert.rejects(
-      verifyApiContract({
-        sha: f.sha,
-        spec: JSON.stringify(spec),
-        packageRoot: f.packageRoot
-      }),
-      scenario === "generator"
-        ? /derive frontend contract/
-        : /differs.*\/Used\/type/
-    );
-    assert.ok(
-      !(await readdir(f.packageRoot)).some((name) =>
-        name.startsWith(".api-compat-")
-      )
-    );
-    const expected = JSON.parse(
-      await readFile(join(f.packageRoot, "src/openapi.snapshot.json"), "utf8")
-    );
-    assert.equal(expected.schemas.Used.type, "string");
-  });
-}
 
 test("production CLI still reads the live manifest and emits only its verified SHA", async (t) => {
   const f = await contractFixture(t);

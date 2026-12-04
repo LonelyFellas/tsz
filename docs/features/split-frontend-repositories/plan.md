@@ -81,3 +81,17 @@
 - 共用鉴权、API 客户端、wire 类型、国际化与语音只读源码以 `tsz` 为准。发包工作流将源码编译为 ESM 和声明，并随包提供只读样式、字体及相同版本的 API 契约。Admin 保留负责界面编辑的代码，原有 `@tsz/*` 公共入口转发到发布包。
 - 两个仓库均为公开仓库，共享包通过 `tsz` 的 `frontend-core-v<version>` GitHub Release 发行。Admin 的 manifest 和锁文件记录确切 tarball URL 与完整性摘要。该标签与应用发布标签分开，发布包与升级包各自有明确触发入口。
 - 交付顺序为 Web 主线验证、发布共享包、Admin 更新锁文件并通过独立 CI、各自测试环境部署。Admin 的候选发布使用从锁定包导入的生成器和契约快照核对线上 API。切换后比较两端制品与部署回执。
+
+### 固定版本验收
+
+- `tsz` [PR #1068](https://github.com/Nyaapet/tsz/pull/1068) 合入 `1ab1eb31`。[发包工作流](https://github.com/Nyaapet/tsz/actions/runs/47269475046) 已发行 [frontend-core 0.2.0](https://github.com/Nyaapet/tsz/releases/tag/frontend-core-v0.2.0)，tarball SHA-256 为 `4dee71ba8b7392357a5122e8c007cb903e66c0a65e0a0fcaacae2c52c9b32ac7`。发布方初审和增量审查均通过。
+- Web [主线 CI](https://github.com/Nyaapet/tsz/actions/runs/47269026314) 只生成 Web 制品，[自动部署](https://github.com/Nyaapet/tsz/actions/runs/47269413550) 验收 `1.0.2754`。部署前后 Admin `1.1.5` 的活动链接和回执一致。
+- Admin [PR #3](https://github.com/Nyaapet/tsz-admin/pull/3) 合入 `cfa9da6a`。[主线 CI](https://github.com/Nyaapet/tsz-admin/actions/runs/47270915911) 使用正式 tarball 和冻结锁，只生成 Admin 制品。[自动部署](https://github.com/Nyaapet/tsz-admin/actions/runs/47271522073) 验收 `1.1.7`，Web 的活动链接和回执与发布前一致。消费方独立审查两轮，手动发布读取过期安装包的问题已修复。
+- 测试机复算两端发布包，上一版 Admin 回执也通过复算。内置浏览器核对 Admin `1.1.7` 的已有会话恢复和智能词库真实数据读取。实际 API 为 `c18f9873`，本轮验收只读。
+
+### 按消费端校验 API 契约
+
+- 从 Web 和 Admin 各自的端点工厂与直连请求维护操作清单。分别记录 114 个 Web 操作及 221 个 Admin 操作，沿响应、请求、参数和鉴权引用收集对应组件。
+- Web 校验自身使用的错误信封字段。共享错误目录的后台扩展和全局机器码列表由实际消费它们的 Admin 契约覆盖。两端共用的端点及引用需要通过各自的门禁。
+- 生成的快照同时覆盖已存在的运行时解码器。固定 Rust OpenAPI 已引用一个未导出的 `LibrarySpace`，Web 快照明确记录此缺口，其他缺失引用会失败。等后端补齐后同步 Web 快照。
+- CI 仍校验固定 Rust SHA。真实发布使用当前在线 API 和原有发布锁。Web 从本仓取快照，Admin 从固定版本共享包取 Admin 快照。

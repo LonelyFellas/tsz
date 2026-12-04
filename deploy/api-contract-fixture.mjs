@@ -1,8 +1,15 @@
 import { spawnSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { buildConsumerContract } from "../packages/api-client/scripts/consumer-contract.mjs";
 
 export async function contractFixture(t) {
   const root = await mkdtemp(join(tmpdir(), "tsz-api-contract."));
@@ -14,7 +21,8 @@ export async function contractFixture(t) {
   const manifestFile = join(root, "manifest.json");
   const targetFile = join(root, "target with spaces.json");
   await mkdir(join(packageRoot, "scripts"), { recursive: true });
-  await mkdir(join(packageRoot, "src"));
+  await mkdir(join(root, "deploy"));
+  await mkdir(join(root, "scripts"));
   await mkdir(bin);
   const sha = "a".repeat(40);
   const target = {
@@ -23,17 +31,25 @@ export async function contractFixture(t) {
     repository: "Nyaapet/tsz-rust",
     sha
   };
-  const contract = {
-    "openapi.snapshot.json": {
-      paths: { "/used": ["get"] },
-      operationHeaders: {},
-      operationQueryParameters: {},
-      operationSchemas: {},
-      schemas: { Used: { type: "string" } }
+  const spec = {
+    openapi: "3.1.0",
+    paths: {
+      "/api/v1/used": {
+        get: {
+          responses: {
+            200: {
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/Used" }
+                }
+              }
+            }
+          }
+        }
+      }
     },
-    "admin-word-v3.runtime-schema.json": { $defs: { Used: { type: "string" } } }
+    components: { schemas: { Used: { type: "string" } } }
   };
-  const spec = { openapi: "3.1.0", fixture: contract };
   await writeFile(specFile, JSON.stringify(spec));
   await writeFile(targetFile, JSON.stringify(target));
   await writeFile(
@@ -47,26 +63,36 @@ export async function contractFixture(t) {
       }
     })
   );
-  for (const [name, value] of Object.entries(contract)) {
-    await writeFile(
-      join(packageRoot, "src", name),
-      JSON.stringify({ ...value, _source: "tracked source" })
+  for (const filename of [
+    "api-contract.mjs",
+    "active-api.mjs",
+    "check-api-contract.mjs",
+    "preflight-api-contract.mjs"
+  ]) {
+    await copyFile(
+      new URL(filename, import.meta.url),
+      join(root, "deploy", filename)
     );
   }
-  // A small trusted generator isolates orchestration tests from the real schema
-  // generator, which is exercised separately against the pinned public API.
+  await copyFile(
+    new URL("../scripts/check-node-runtime.mjs", import.meta.url),
+    join(root, "scripts/check-node-runtime.mjs")
+  );
+  await copyFile(
+    new URL("../.node-version", import.meta.url),
+    join(root, ".node-version")
+  );
+  await copyFile(
+    new URL(
+      "../packages/api-client/scripts/consumer-contract.mjs",
+      import.meta.url
+    ),
+    join(packageRoot, "scripts/consumer-contract.mjs")
+  );
+  const contractFile = join(packageRoot, "scripts/web.contract.json");
   await writeFile(
-    join(packageRoot, "scripts/sync-openapi.mjs"),
-    `
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-if (process.env.SYNC_OPENAPI_RUNTIME_ONLY !== '0') process.exit(9);
-const data=JSON.parse(readFileSync(process.env.OPENAPI_SOURCE,'utf8'));
-if (data.fail_generator) { console.error('fixture generation failed'); process.exit(8); }
-for (const [name,value] of Object.entries(data.fixture)) writeFileSync(resolve(fileURLToPath(new URL('../src/',import.meta.url)),name),JSON.stringify({...value,_source:'generated source'}));
-console.log('fixture-generator-complete');
-`
+    contractFile,
+    JSON.stringify(buildConsumerContract(spec, "web", ["get /api/v1/used"]))
   );
   const command = async (name, code) =>
     writeFile(
@@ -90,10 +116,9 @@ globalThis.fetch=async(url,options)=>{appendFileSync(${JSON.stringify(calls)},'f
   );
   return {
     root,
-    packageRoot,
+    contractFile,
     sha,
     target,
-    contract,
     spec,
     specFile,
     manifestFile,
@@ -104,7 +129,7 @@ globalThis.fetch=async(url,options)=>{appendFileSync(${JSON.stringify(calls)},'f
         process.execPath,
         [
           ...(shimFetch ? ["--import", shim] : []),
-          fileURLToPath(new URL(`./${name}`, import.meta.url)),
+          join(root, "deploy", name),
           ...args
         ],
         {
