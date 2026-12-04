@@ -7,17 +7,21 @@ PENDING 白名单为准。本仓库负责前端与部署编排。
 
 ## 工作流
 
-### 按任务选择路径
+### 通用流程与项目约束
 
-- **小改动**：明确结果 → 最小修改 → 定向验证 → 按授权交付。不强制评估、写 spec 或新增测试。
-- **Bug**：固定版本与现场 → 复现失败 → 最小修复 → 原路径回归；使用 [bugfix](.agents/skills/bugfix/SKILL.md)，不重走新功能评估。
-- **新功能/跨仓改动**：查已有能力与依赖 → 确定契约和必要设计 → 实现 → 风险验证与真实联调 → 按授权交付/发布。使用 [feature](.agents/skills/feature/SKILL.md)；接口变化按需使用 [contract-sync](.agents/skills/contract-sync/SKILL.md)。
+Superpowers 可用时，按任务调用其对应技能：新功能的 `brainstorming`、`writing-plans` 和执行技能，Bug 的 `systematic-debugging`，需要回归测试时的 `test-driven-development`，完成前的 `verification-before-completion`。按实际风险选择计划、实现和审查方式；不要把相同设计、验证或审查重复执行。新功能、Bug 和测试任务分别加载项目专用补充 [feature](.agents/skills/feature/SKILL.md)、[bugfix](.agents/skills/bugfix/SKILL.md) 和 [test](.agents/skills/test/SKILL.md)，无论插件是否可用均遵守其中项目约束；接口变化按需使用 [contract-sync](.agents/skills/contract-sync/SKILL.md)。
+
+Superpowers 不可用时使用上述本地技能及项目规则完成任务，不假装已调用插件；在交付结果中说明不可用。项目规则和用户明确指令优先于插件通用流程，尤其是：
+
+- 小改动直接实施并定向验证；需求、方案和授权已明确时继续实施，只有影响产品行为、范围、不可逆风险或缺少授权的决定才提问。不为流程单独要求设计审批。
+- 对业务逻辑及可稳定复现的 Bug 优先测试先行，先确认失败再修复；纯文案、静态样式、文档等低风险变更不强制新建测试。不得为了形式删除已完成的有效代码或覆盖用户改动。
+- 定向检查、全量测试、审查及交付按本文件和项目技能执行；不因通用技能重复全量检查、逐任务审查或自动提交。子代理仅在宿主能力和授权允许时使用。
 
 新任务先 `git fetch origin`，从最新 `origin/main` 创建独立任务分支和 worktree，默认 `codex/<slug>`；已有本任务 worktree/PR 必须复用。通过 PR 进入 main，不在 main 或 dev 直接开发、提交、推送。保留用户改动，每个 checkout/index 保持一个写入者。
 
 ### 一份记录，连续推进
 
-项目规则已覆盖的通用编码原则直接沿用，不重复加载全局准则或再走一轮评估。技能流程维护在 `.agents/skills`，`.claude/skills` 仅保留兼容入口及必要宿主适配。
+项目规则已覆盖的通用编码原则直接沿用，不重复加载全局准则或再走一轮评估。项目专用约束与回退流程维护在 `.agents/skills`，`.claude/skills` 仅保留兼容入口及必要宿主适配。
 
 - 以用户能力或问题作为一个任务；跨仓只维护一份主记录，另一仓及相关 PR 引用，不分别重做需求和计划。
 - 小改动直接用任务描述；一般单模块改动在对话或已有记录中写清方案与验收；复杂跨仓功能或契约、权限、迁移等高风险改动在 `docs/features/<slug>/` 维护必要的需求与设计，按需要拆文件，不按文档数量验收。
