@@ -3,7 +3,10 @@
 set -euo pipefail
 stage="$1"
 component="$2"
-[[ "$component" = admin || "$component" = web ]]
+if [[ "$component" != web ]]; then
+  echo 'Web repository can only publish Web' >&2
+  exit 1
+fi
 node_bin=/usr/bin/node
 source "$stage/deploy-metrics.sh"
 deploy_metrics_init "$component" remote
@@ -21,19 +24,15 @@ mkdir -p /opt/tsz-deploy-manifests
 # 上次发布若被 SIGKILL/断电打断，保留现场，禁止下一次发布掩盖它。
 [[ ! -e /opt/tsz-frontend-transaction ]] || { echo '存在未完成发布，请先按事务记录恢复' >&2; exit 1; }
 deploy_phase verify-candidate
-if [[ "$component" = web ]]; then
-  "$node_bin" releases.mjs bootstrap "$root" /opt/tsz-web web
-else
-  "$node_bin" releases.mjs bootstrap "$root" /opt/tsz-admin/dist admin
-fi
 "$node_bin" provenance.mjs verify-candidate --manifest candidate.json --artifact-root artifact
+"$node_bin" -e 'const assert = require("node:assert/strict"); assert.equal(require("./candidate.json").component, "web");'
+"$node_bin" releases.mjs bootstrap "$root" /opt/tsz-web web
 package_id="$("$node_bin" -e 'console.log(JSON.parse(require("fs").readFileSync("artifact/version.json")).release_id)')"
 [[ "$package_id" =~ ^[a-zA-Z0-9-]+$ ]]
-if [[ "$component" = web ]]; then
-  # 页面可启动不代表 Sharp 可用；Next 缩图失败会静默回传原图。
-  (
-    cd artifact/apps/web
-    "$node_bin" <<'NODE'
+# 页面可启动不代表 Sharp 可用；Next 缩图失败会静默回传原图。
+(
+  cd artifact/apps/web
+  "$node_bin" <<'NODE'
 const assert = require('node:assert/strict');
 const sharp = require('next/dist/server/image-optimizer/transform').getSharp();
 sharp({ create: { width: 2, height: 2, channels: 3, background: '#ff0000' } })
@@ -48,8 +47,7 @@ sharp({ create: { width: 2, height: 2, channels: 3, background: '#ff0000' } })
   })
   .catch((error) => { console.error(error); process.exitCode = 1; });
 NODE
-  )
-fi
+)
 mkdir -p "$root/releases" backup
 [[ ! -e "$release" ]]
 old="$(readlink "$root/current")"
@@ -118,27 +116,27 @@ deploy_phase prepare-release
 "$node_bin" releases.mjs archive "$root" "$old" "$component" "$(basename "$old")"
 "$node_bin" releases.mjs archive "$root" artifact "$component" "$id"
 mv artifact "$release"
-if [[ "$component" = web ]]; then
-  deploy_phase start-candidate
-  mkdir -p "$root/slots"
-  cp systemd/tsz-web@.service /etc/systemd/system/tsz-web@.service
-  systemctl daemon-reload
-  # 上次发布排空中断可能留下仍 active 的备用实例；enable --now 不会重启它。
-  # 先停备用端口，再换链接，确保启动的是本次已校验的 release。
-  systemctl stop "tsz-web@$new_port.service"
-  ln -sfn "$release" "$root/slots/$new_port"
-  started=true
-  systemctl enable --now "tsz-web@$new_port.service"
-  ready=false
-  for attempt in {1..15}; do
-    if curl --noproxy '*' -fsS -m 2 "http://127.0.0.1:$new_port/" -o /dev/null; then ready=true; break; fi
-    sleep 1
-  done
-  [[ "$ready" = true ]]
+deploy_phase start-candidate
+mkdir -p "$root/slots"
+cp systemd/tsz-web@.service /etc/systemd/system/tsz-web@.service
+systemctl daemon-reload
+# 上次发布排空中断可能留下仍 active 的备用实例；enable --now 不会重启它。
+# 先停备用端口，再换链接，确保启动的是本次已校验的 release。
+systemctl stop "tsz-web@$new_port.service"
+ln -sfn "$release" "$root/slots/$new_port"
+started=true
+systemctl enable --now "tsz-web@$new_port.service"
+ready=false
+for attempt in {1..15}; do
+  if curl --noproxy '*' -fsS -m 2 "http://127.0.0.1:$new_port/" -o /dev/null; then ready=true; break; fi
+  sleep 1
+done
+if [[ "$ready" != true ]]; then
+  echo 'Web 候选实例未能启动' >&2
+  exit 1
 fi
 deploy_phase switch-traffic
-# 初次迁移时保留旧 web 上游，admin 部署不改变 web 运行版本。
-if [[ "$component" = web ]]; then target_port="$new_port"; else target_port="$old_port"; fi
+target_port="$new_port"
 printf 'proxy_pass http://127.0.0.1:%s;\n' "$target_port" > /etc/nginx/tsz-web-upstream.inc.partial
 mv /etc/nginx/tsz-web-upstream.inc.partial /etc/nginx/tsz-web-upstream.inc
 if [[ -f backup/zentao-ip.conf ]]; then
@@ -150,8 +148,8 @@ nginx_stage="$(mktemp -d /etc/nginx/.tsz-deploy-nginx.XXXXXX)"
 cp nginx/tshb-test.conf "$nginx_stage/tsz.conf"
 cp nginx/tshb-test-domains.conf "$nginx_stage/tsz-test-domains.conf"
 bash install-nginx-local.sh "$nginx_stage" /etc/nginx/conf.d tsz.conf tsz-test-domains.conf
-if [[ "$component" = admin ]]; then host=admin-test.tianshengzhi.com; api_path=admin/profile
-else host=test.tianshengzhi.com; api_path=auth/me; fi
+host=test.tianshengzhi.com
+api_path=auth/me
 deploy_phase smoke
 case "$(cat /etc/nginx/tsz-api-upstream.inc)" in
   'proxy_pass http://127.0.0.1:8383;') api_slot=8383 ;;
@@ -172,14 +170,16 @@ for attempt in {1..10}; do
     "$node_bin" --input-type=module -e 'import fs from "node:fs"; if (JSON.parse(fs.readFileSync("served-version.json")).release_id !== process.argv[1]) process.exit(1)' "$package_id" &&
     probe_slot http://127.0.0.1:18382/api/v1/auth/me 401 X-TSZ-API-Slot "$api_slot" &&
     probe_slot "https://$host/api/v1/$api_path" 401 X-TSZ-API-Slot "$api_slot" --resolve "$host:443:127.0.0.1" &&
-    { [[ "$component" = admin ]] ||
-      probe_slot "https://$host/" 200 X-TSZ-Web-Slot "$target_port" --resolve "$host:443:127.0.0.1"; }; then
+    probe_slot "https://$host/" 200 X-TSZ-Web-Slot "$target_port" --resolve "$host:443:127.0.0.1"; then
     ready=true
     break
   fi
   sleep 1
 done
-[[ "$ready" = true ]]
+if [[ "$ready" != true ]]; then
+  echo 'Web 版本或上游槽位未通过冒烟检查' >&2
+  exit 1
+fi
 curl --noproxy '*' -fsS -m 8 --retry 3 --retry-all-errors --retry-delay 1 --retry-max-time 30 --resolve "$host:443:127.0.0.1" "https://$host/" -o smoke-page.body
 code="$(curl --noproxy '*' -sS -m 8 --retry 3 --retry-all-errors --retry-delay 1 --retry-max-time 30 -o smoke-api.body -w '%{http_code}' --resolve "$host:443:127.0.0.1" "https://$host/api/v1/$api_path")"
 [[ "$code" = 401 ]]
@@ -199,7 +199,7 @@ deploy_phase accept
 "$node_bin" provenance.mjs accept --manifest candidate.json --artifact-root "$release" --output "$manifest"
 "$node_bin" provenance.mjs verify --manifest "$manifest" --artifact-root "$release"
 printf '%s\n' "$(basename "$old")" > "$root/previous"
-if [[ "$component" = web ]]; then printf '%s\n' "$new_port" > "$root/port"; fi
+printf '%s\n' "$new_port" > "$root/port"
 mkdir -p /opt/tsz-deploy-tools
 cp provenance.mjs /opt/tsz-deploy-tools/frontend-provenance.mjs.partial
 mv /opt/tsz-deploy-tools/frontend-provenance.mjs.partial /opt/tsz-deploy-tools/frontend-provenance.mjs
@@ -219,11 +219,9 @@ deploy_phase prune
   deploy_phase_end failure
   echo '历史资源清理失败，当前版本已发布' >&2
 }
-if [[ "$component" = web ]]; then
-  deploy_phase old-instance-drain
-  # 给旧 nginx worker 的在途请求留出排空时间。
-  sleep 30
-  if [[ "$old_port" = 3000 ]]; then systemctl disable --now tsz-web.service
-  else systemctl disable --now "tsz-web@$old_port.service"; fi
-fi
+deploy_phase old-instance-drain
+# 给旧 nginx worker 的在途请求留出排空时间。
+sleep 30
+if [[ "$old_port" = 3000 ]]; then systemctl disable --now tsz-web.service
+else systemctl disable --now "tsz-web@$old_port.service"; fi
 echo "发布完成：$component $id"

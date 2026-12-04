@@ -4,6 +4,7 @@ import {
   writeFile,
   readFile,
   readlink,
+  symlink,
   access,
   rm,
   utimes
@@ -11,10 +12,15 @@ import {
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import assert from "node:assert/strict";
-import { createCandidateManifest, digestDirectory } from "../provenance.mjs";
+import {
+  acceptManifest,
+  createCandidateManifest,
+  digestDirectory
+} from "../provenance.mjs";
+import { archive } from "../releases.mjs";
 import { remoteMetrics } from "../deploy-metrics.mjs";
 const file = (p) => readFile(p, "utf8");
-async function stage(component, id, withImageRuntime = true) {
+async function stage(id, withImageRuntime = true) {
   const dir = `/opt/stage-${id}`;
   const artifact = `${dir}/artifact`;
   await mkdir(artifact, { recursive: true });
@@ -40,58 +46,48 @@ async function stage(component, id, withImageRuntime = true) {
     `${artifact}/version.json`,
     JSON.stringify({ release_id: id })
   );
-  if (component === "admin") {
-    await mkdir(`${artifact}/assets`);
-    await writeFile(`${artifact}/index.html`, id);
-    await writeFile(`${artifact}/assets/${id}.js`, id);
-  } else {
-    await mkdir(`${artifact}/apps/web/.next/static`, { recursive: true });
-    await writeFile(`${artifact}/apps/web/.next/static/${id}.js`, id);
+  await mkdir(`${artifact}/apps/web/.next/static`, { recursive: true });
+  await writeFile(`${artifact}/apps/web/.next/static/${id}.js`, id);
+  await writeFile(
+    `${artifact}/apps/web/server.js`,
+    `require('http').createServer((req,res)=>res.end('${id}')).listen(Number(process.env.PORT),'127.0.0.1')`
+  );
+  if (withImageRuntime) {
+    // HTTP fixture 复用挂载仓库中的真实 Next/Sharp，不复制整份依赖。
+    const runtime = `${artifact}/apps/web/node_modules/next/dist/server/image-optimizer`;
+    await mkdir(runtime, { recursive: true });
     await writeFile(
-      `${artifact}/apps/web/server.js`,
-      `require('http').createServer((req,res)=>res.end('${id}')).listen(Number(process.env.PORT),'127.0.0.1')`
+      `${runtime}/transform.js`,
+      `module.exports = require('/repo/apps/web/node_modules/next/dist/server/image-optimizer/transform.js');`
     );
-    if (withImageRuntime) {
-      // HTTP fixture 复用挂载仓库中的真实 Next/Sharp，不复制整份依赖。
-      const runtime = `${artifact}/apps/web/node_modules/next/dist/server/image-optimizer`;
-      await mkdir(runtime, { recursive: true });
-      await writeFile(
-        `${runtime}/transform.js`,
-        `module.exports = require('/repo/apps/web/node_modules/next/dist/server/image-optimizer/transform.js');`
-      );
-    }
   }
   await createCandidateManifest({
-    component,
+    component: "web",
     repository: "LonelyFellas/tsz",
     gitSha: "a".repeat(40),
     gitTree: "b".repeat(40),
     ciRunId: 1,
     ciRunUrl: "https://github.com/LonelyFellas/tsz/actions/runs/1",
     artifactRoot: artifact,
-    artifactPath: `/opt/tsz-releases/${component}/current`,
+    artifactPath: "/opt/tsz-releases/web/current",
     outputPath: `${dir}/candidate.json`
   });
   return dir;
 }
-function publish(dir, component, success) {
-  const result = spawnSync(
-    "bash",
-    [`${dir}/publish-release.sh`, dir, component],
-    {
-      encoding: "utf8",
-      env: {
-        ...process.env,
-        http_proxy: "http://127.0.0.1:9",
-        https_proxy: "http://127.0.0.1:9",
-        ALL_PROXY: "http://127.0.0.1:9",
-        NO_PROXY: "",
-        no_proxy: ""
-      }
+function publish(dir, success) {
+  const result = spawnSync("bash", [`${dir}/publish-release.sh`, dir, "web"], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      http_proxy: "http://127.0.0.1:9",
+      https_proxy: "http://127.0.0.1:9",
+      ALL_PROXY: "http://127.0.0.1:9",
+      NO_PROXY: "",
+      no_proxy: ""
     }
-  );
+  });
   assert.equal(result.status === 0, success, result.stdout + result.stderr);
-  const metrics = remoteMetrics(result.stderr, component);
+  const metrics = remoteMetrics(result.stderr, "web");
   const total = metrics.find((record) => record.phase === "total");
   assert.equal(total?.status, success ? "success" : "failure", result.stderr);
   const available = metrics.find(
@@ -101,6 +97,40 @@ function publish(dir, component, success) {
   if (success) assert.ok(available.duration_ms <= total.duration_ms);
   return result;
 }
+const adminRoot = "/opt/tsz-releases/admin";
+const adminRelease = adminRoot + "/releases/B2";
+await mkdir(adminRelease + "/assets", { recursive: true });
+const priorAdminRelease = adminRoot + "/releases/A";
+await mkdir(priorAdminRelease + "/assets", { recursive: true });
+await mkdir("/opt/tsz-deploy-manifests", { recursive: true });
+await writeFile(
+  adminRelease + "/version.json",
+  JSON.stringify({ release_id: "B2" })
+);
+await writeFile(adminRelease + "/index.html", "B2");
+await writeFile(adminRelease + "/assets/B2.js", "B2");
+await writeFile(priorAdminRelease + "/assets/A.js", "A");
+await archive(adminRoot, priorAdminRelease, "admin", "A");
+await archive(adminRoot, adminRelease, "admin", "B2");
+await writeFile(adminRoot + "/previous", "A\n");
+await symlink(adminRelease, adminRoot + "/current");
+const seededAdmin = "/tmp/tsz-fixture-admin-candidate.json";
+await createCandidateManifest({
+  component: "admin",
+  repository: "Nyaapet/tsz-admin",
+  gitSha: "c".repeat(40),
+  gitTree: "d".repeat(40),
+  ciRunId: 2,
+  ciRunUrl: "https://github.com/Nyaapet/tsz-admin/actions/runs/2",
+  artifactRoot: adminRelease,
+  artifactPath: adminRoot + "/current",
+  outputPath: seededAdmin
+});
+await acceptManifest({
+  manifestPath: seededAdmin,
+  artifactRoot: adminRelease,
+  outputPath: "/opt/tsz-deploy-manifests/admin.json"
+});
 const ipConfig = await file("/etc/nginx/conf.d/zentao-ip.conf");
 // nginx -t and the reload command can succeed even though the master cannot
 // bind a newly introduced listener. The old worker still serves the legacy
@@ -111,26 +141,20 @@ const occupied = spawn(process.execPath, [
 ]);
 try {
   await once(occupied.stdout, "data");
-  await stage("admin", "occupied-api-loopback");
-  const blocked = publish("/opt/stage-occupied-api-loopback", "admin", false);
+  await stage("occupied-api-loopback");
+  const blocked = publish("/opt/stage-occupied-api-loopback", false);
   assert.ok(
-    remoteMetrics(blocked.stderr, "admin").some(
+    remoteMetrics(blocked.stderr, "web").some(
       (record) => record.phase === "smoke" && record.status === "failure"
     )
   );
-  assert.equal(
-    await readlink("/opt/tsz-releases/admin/current"),
-    "/opt/tsz-releases/admin/releases/legacy"
-  );
-  assert.equal(
-    await file("/opt/tsz-releases/admin/current/index.html"),
-    "legacy"
-  );
+  assert.match(await readlink("/opt/tsz-releases/web/current"), /\/legacy$/);
+  assert.equal(await readlink(adminRoot + "/current"), adminRelease);
   assert.match(
     await file("/var/log/nginx/error.log"),
     /bind\(\) to 127\.0\.0\.1:18382 failed/
   );
-  await assert.rejects(access("/opt/tsz-deploy-manifests/admin.json"), {
+  await assert.rejects(access("/opt/tsz-deploy-manifests/web.json"), {
     code: "ENOENT"
   });
 } finally {
@@ -138,9 +162,17 @@ try {
   occupied.kill();
   await exited;
 }
-await stage("admin", "A");
-publish("/opt/stage-A", "admin", true);
-assert.match(await readlink("/opt/tsz-releases/admin/current"), /\/A$/);
+const adminManifestBeforeWeb = await file(
+  "/opt/tsz-deploy-manifests/admin.json"
+);
+await stage("W1");
+publish("/opt/stage-W1", true);
+assert.equal(await readlink(adminRoot + "/current"), adminRelease);
+assert.equal(
+  await file("/opt/tsz-deploy-manifests/admin.json"),
+  adminManifestBeforeWeb
+);
+
 for (const port of [80, 8081]) {
   for (const host of ["unknown.invalid", "47.121.142.19"]) {
     for (const path of [
@@ -176,49 +208,7 @@ for (const port of [80, 8081]) {
     }
   }
 }
-assert.equal(
-  await file("/opt/tsz-releases/admin/assets/legacy.css"),
-  "old-css"
-);
-await stage("admin", "tampered");
-await writeFile("/opt/stage-tampered/artifact/index.html", "wrong");
-publish("/opt/stage-tampered", "admin", false);
-assert.match(await readlink("/opt/tsz-releases/admin/current"), /\/A$/);
-const accepted = await file("/opt/tsz-deploy-manifests/admin.json");
-await stage("admin", "bad-config");
-await writeFile(
-  "/opt/stage-bad-config/nginx/tshb-test.conf",
-  "not_a_directive;\n"
-);
-publish("/opt/stage-bad-config", "admin", false);
-assert.match(await readlink("/opt/tsz-releases/admin/current"), /\/A$/);
-assert.equal(await file("/opt/tsz-deploy-manifests/admin.json"), accepted);
-await writeFile("/opt/tsz-frontend-transaction", "interrupted transaction");
-publish("/opt/stage-tampered", "admin", false);
-assert.match(await readlink("/opt/tsz-releases/admin/current"), /\/A$/);
-await rm("/opt/tsz-frontend-transaction");
-
-await stage("admin", "B");
-await writeFile("/tmp/fail-api", "fail");
-const failedSmoke = publish("/opt/stage-B", "admin", false);
-assert.ok(
-  remoteMetrics(failedSmoke.stderr, "admin").some(
-    (record) => record.phase === "smoke" && record.status === "failure"
-  )
-);
-assert.ok(
-  remoteMetrics(failedSmoke.stderr, "admin").some(
-    (record) => record.phase === "rollback" && record.status === "success"
-  )
-);
-assert.match(await readlink("/opt/tsz-releases/admin/current"), /\/A$/);
-assert.equal(await file("/opt/tsz-deploy-manifests/admin.json"), accepted);
-await assert.rejects(access("/opt/tsz-frontend-transaction"));
-await rm("/tmp/fail-api");
-
-// Verify the deployed Nginx protocol and retained assets without a browser.
-await stage("admin", "B2");
-publish("/opt/stage-B2", "admin", true);
+// Preserve shared Nginx protocol, cache and retained Admin asset checks.
 function adminHttps(path, protocol = "--http2") {
   const response = spawnSync(
     "curl",
@@ -263,18 +253,6 @@ const missingAsset = adminHttps("/assets/missing.js");
 assert.match(missingAsset, /STATUS=404 VERSION=2\s*$/);
 assert.doesNotMatch(missingAsset, /cache-control:[^\r\n]*immutable/i);
 
-const adminBeforeWeb = await readlink("/opt/tsz-releases/admin/current");
-const adminManifestBeforeWeb = await file(
-  "/opt/tsz-deploy-manifests/admin.json"
-);
-await stage("web", "W1");
-publish("/opt/stage-W1", "web", true);
-assert.equal(await readlink("/opt/tsz-releases/admin/current"), adminBeforeWeb);
-assert.equal(
-  await file("/opt/tsz-deploy-manifests/admin.json"),
-  adminManifestBeforeWeb
-);
-assert.match(adminHttps("/version.json"), /"release_id"\s*:\s*"B2"/);
 assert.equal((await file("/opt/tsz-releases/web/port")).trim(), "3100");
 assert.equal(await file("/opt/tsz-releases/web/assets/legacy.js"), "old-js");
 assert.equal(await file("/etc/nginx/conf.d/zentao-ip.conf"), ipConfig);
@@ -320,8 +298,8 @@ await utimes(
 const webAccepted = await file("/opt/tsz-deploy-manifests/web.json");
 const systemCallsBeforeImages = await file("/tmp/systemctl-calls");
 const upstreamBeforeImages = await file("/etc/nginx/tsz-web-upstream.inc");
-await stage("web", "missing-images", false);
-const missingImages = publish("/opt/stage-missing-images", "web", false);
+await stage("missing-images", false);
+const missingImages = publish("/opt/stage-missing-images", false);
 assert.match(
   missingImages.stderr,
   /Cannot find module 'next\/dist\/server\/image-optimizer\/transform'/
@@ -335,15 +313,15 @@ assert.equal(
 assert.equal(await file("/tmp/systemctl-calls"), systemCallsBeforeImages);
 await assert.rejects(access("/opt/tsz-frontend-transaction"));
 await assert.rejects(access("/opt/tsz-releases/web/releases/missing-images"));
-await stage("web", "W2");
+await stage("W2");
 await writeFile("/tmp/fail-api", "fail");
-publish("/opt/stage-W2", "web", false);
+publish("/opt/stage-W2", false);
 assert.match(await readlink("/opt/tsz-releases/web/current"), /\/W1$/);
 assert.match(await file("/etc/nginx/tsz-web-upstream.inc"), /3100/);
 assert.equal(await file("/opt/tsz-deploy-manifests/web.json"), webAccepted);
 await rm("/tmp/fail-api");
-await stage("web", "W3");
-publish("/opt/stage-W3", "web", true);
+await stage("W3");
+publish("/opt/stage-W3", true);
 assert.equal((await file("/opt/tsz-releases/web/port")).trim(), "3101");
 assert.match(await file("/tmp/systemctl-calls"), /disable --now tsz-web@3100/);
 // 模拟上一次发布切流后未完成排空：备用端口仍运行旧 release。
@@ -363,84 +341,67 @@ assert.equal(
   await (await fetch("http://127.0.0.1:3100/", webProbeOptions)).text(),
   "W1"
 );
-await stage("web", "W4");
-publish("/opt/stage-W4", "web", true);
+await stage("W4");
+publish("/opt/stage-W4", true);
 assert.equal(
   await (await fetch("http://127.0.0.1:3100/", webProbeOptions)).text(),
   "W4"
 );
-for (const component of ["admin", "web"]) {
-  const current = await readlink(`/opt/tsz-releases/${component}/current`);
-  const manifest = await file(`/opt/tsz-deploy-manifests/${component}.json`);
-  await writeFile(
-    "/etc/nginx/conf.d/zentao-ip.conf",
-    ipConfig.replace(
-      "location / { return 404; }",
-      "location / { proxy_pass http://127.0.0.1:8383; }"
-    )
-  );
-  assert.equal(spawnSync("nginx", ["-s", "reload"]).status, 0);
-  let insecureStatus;
-  for (let attempt = 0; attempt < 30; attempt++) {
-    insecureStatus = spawnSync(
-      "curl",
-      [
-        "--noproxy",
-        "*",
-        "-sS",
-        "-m",
-        "3",
-        "-o",
-        "/dev/null",
-        "-w",
-        "%{http_code}",
-        "-H",
-        "Host: 47.121.142.19",
-        "http://127.0.0.1/api/v1/auth/me"
-      ],
-      { encoding: "utf8" }
-    );
-    if (insecureStatus.stdout === "401") break;
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  assert.equal(insecureStatus.status, 0, insecureStatus.stderr);
-  assert.equal(
-    insecureStatus.stdout,
-    "401",
-    "HTTP bypass must be live before deployment"
-  );
-  const id = `${component}-insecure-ip`;
-  await stage(component, id);
-  publish(`/opt/stage-${id}`, component, false);
-  assert.equal(
-    await readlink(`/opt/tsz-releases/${component}/current`),
-    current
-  );
-  assert.equal(
-    await file(`/opt/tsz-deploy-manifests/${component}.json`),
-    manifest
-  );
-  await assert.rejects(access("/opt/tsz-frontend-transaction"));
-  await writeFile("/etc/nginx/conf.d/zentao-ip.conf", ipConfig);
-  assert.equal(spawnSync("nginx", ["-s", "reload"]).status, 0);
-}
-// Identical immutable package bytes can be retried in distinct transaction directories.
-const repeat = await stage("admin", "repeat-package");
-const retry = "/opt/stage-repeat-package-retry";
-await cp(repeat, retry, { recursive: true });
-await writeFile(`${repeat}/release-id`, "repeat-transaction-1");
-publish(repeat, "admin", true);
-await writeFile(`${retry}/release-id`, "repeat-transaction-2");
-publish(retry, "admin", true);
-assert.match(
-  await readlink("/opt/tsz-releases/admin/current"),
-  /\/repeat-transaction-2$/
+const currentBeforeBypass = await readlink("/opt/tsz-releases/web/current");
+const manifest = await file("/opt/tsz-deploy-manifests/web.json");
+await writeFile(
+  "/etc/nginx/conf.d/zentao-ip.conf",
+  ipConfig.replace(
+    "location / { return 404; }",
+    "location / { proxy_pass http://127.0.0.1:8383; }"
+  )
 );
+assert.equal(spawnSync("nginx", ["-s", "reload"]).status, 0);
+let insecureStatus;
+for (let attempt = 0; attempt < 30; attempt++) {
+  insecureStatus = spawnSync(
+    "curl",
+    [
+      "--noproxy",
+      "*",
+      "-sS",
+      "-m",
+      "3",
+      "-o",
+      "/dev/null",
+      "-w",
+      "%{http_code}",
+      "-H",
+      "Host: 47.121.142.19",
+      "http://127.0.0.1/api/v1/auth/me"
+    ],
+    { encoding: "utf8" }
+  );
+  if (insecureStatus.stdout === "401") break;
+  await new Promise((resolve) => setTimeout(resolve, 100));
+}
+assert.equal(insecureStatus.status, 0, insecureStatus.stderr);
 assert.equal(
-  JSON.parse(await file("/opt/tsz-releases/admin/current/version.json"))
-    .release_id,
-  "repeat-package"
+  insecureStatus.stdout,
+  "401",
+  "HTTP bypass must be live before deployment"
+);
+const id = "web-insecure-ip";
+await stage(id);
+publish(`/opt/stage-${id}`, false);
+assert.equal(
+  await readlink("/opt/tsz-releases/web/current"),
+  currentBeforeBypass
+);
+assert.equal(await file("/opt/tsz-deploy-manifests/web.json"), manifest);
+await assert.rejects(access("/opt/tsz-frontend-transaction"));
+await writeFile("/etc/nginx/conf.d/zentao-ip.conf", ipConfig);
+assert.equal(spawnSync("nginx", ["-s", "reload"]).status, 0);
+assert.equal(await readlink(adminRoot + "/current"), adminRelease);
+assert.equal(
+  await file("/opt/tsz-deploy-manifests/admin.json"),
+  adminManifestBeforeWeb
 );
 console.log(
-  "PASS: first migration, accepted manifest, tamper rejection, admin/web HTTP failure rollback, web slot switch, HTTPS-only rejection, independent IP bypass blocks publication, preserved Zentao"
+  "PASS: Web switch and rollback, HTTPS-only routes, retained Admin assets and unchanged Admin provenance"
 );

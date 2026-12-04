@@ -5,6 +5,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
+test("the Web transaction entry rejects an Admin release before reading its stage", () => {
+  const result = spawnSync(
+    "bash",
+    [
+      new URL("./publish-release.sh", import.meta.url).pathname,
+      "/nonexistent-tsz-stage",
+      "admin"
+    ],
+    { encoding: "utf8" }
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Web repository can only publish Web/);
+  assert.doesNotMatch(result.stderr, /deploy-metrics\.sh/);
+});
+
 test("API lock protects publication and rejects busy or changed API", async () => {
   const root = await mkdtemp(join(tmpdir(), "tsz-api-lock-"));
   try {

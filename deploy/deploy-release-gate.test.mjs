@@ -28,7 +28,8 @@ const identity = {
 };
 
 // Exercise real entrypoints, archive verification and provenance. Only external IO is replaced.
-async function run(component, scenario, approved = true) {
+async function run(scenario, approved = true) {
+  const component = "web";
   const root = await mkdtemp(join(tmpdir(), "tsz-release-gate."));
   try {
     const bin = join(root, "bin");
@@ -50,25 +51,20 @@ async function run(component, scenario, approved = true) {
       JSON.stringify({ release_id: releaseId })
     );
     await writeFile(join(artifact, "index.html"), "artifact");
-    if (component === "web") {
-      await mkdir(join(artifact, "apps/web/public/font-licenses"), {
-        recursive: true
-      });
-      await writeFile(
-        join(artifact, "apps/web/public/font-licenses/Andika-OFL.txt"),
-        "font license"
-      );
-    }
+    await mkdir(join(artifact, "apps/web/public/font-licenses"), {
+      recursive: true
+    });
+    await writeFile(
+      join(artifact, "apps/web/public/font-licenses/Andika-OFL.txt"),
+      "font license"
+    );
     const bundle = join(root, "bundle");
     await packRelease({
       component,
       artifact,
       output: bundle,
       identity,
-      config: buildConfig(
-        component,
-        scenario === "auto-config" ? { DEPLOY_VOICE_EDITOR: "false" } : {}
-      ),
+      config: buildConfig(component),
       releaseId,
       checks: { entry: "passed", boot: "passed", sharp: "passed" }
     });
@@ -89,10 +85,6 @@ async function run(component, scenario, approved = true) {
       receipt: JSON.parse(await readFile(join(bundle, "release.json")))
     };
     if (scenario === "select-missing") state.receipt = null;
-    if (scenario === "select-config")
-      state.receipt.config = buildConfig(component, {
-        DEPLOY_VOICE_EDITOR: "false"
-      });
     await writeFile(join(root, "accepted-state.json"), JSON.stringify(state));
     const zip = join(root, "package.zip");
     assert.equal(
@@ -208,7 +200,6 @@ async function run(component, scenario, approved = true) {
       env.DEPLOY_COMPONENT_RESULT_MARKER = resultMarker;
     if (scenario === "stale" || scenario === "auto-stale")
       env.DEPLOY_EXPECTED_SHA = "c".repeat(40);
-    if (scenario === "auto-config") env.DEPLOY_AUTO_CONFIG = "1";
     if (scenario === "shared-ssh")
       env.DEPLOY_SSH_CONTROL_PATH = join(root, "shared-control");
     if (scenario.startsWith("select-")) env.DEPLOY_SELECT_COMPONENTS = "1";
@@ -329,57 +320,55 @@ for (const kind of ["page", "api"]) {
   }
 }
 
-for (const component of ["admin", "web"]) {
-  for (const approved of [true, false])
-    test(`${component}: publish verified CI bytes without a local build (${approved})`, async () => {
-      const result = await run(component, "stable", approved);
-      assert.equal(result.status, 0, result.stdout + result.stderr);
-      assert.match(result.calls, /ssh .*publish-compatible.sh/);
-      if (approved) assert.match(result.calls, new RegExp("d{40}"));
-      assert.doesNotMatch(result.calls, /forbidden-build/);
-      assert.equal(
-        result.calls.split("\n").filter((line) => line.startsWith("rsync "))
-          .length,
-        1
-      );
-      assert.match(result.calls, /ControlMaster=auto/);
-      assert.match(result.calls, /StrictHostKeyChecking=yes/);
-      assert.match(result.calls, /--no-o --no-g --timeout=180/);
-      assert.ok(result.uploaded.includes("artifact"));
-      assert.equal(result.uploadMode, 0o700);
-      assert.ok(result.uploaded.includes("candidate.json"));
-      assert.ok(result.uploaded.includes("ci-release.json"));
-      assert.ok(result.uploaded.includes("publish-compatible.sh"));
-      assert.ok(result.uploaded.includes("deploy-metrics.mjs"));
-      assert.ok(!result.uploaded.includes("download.zip"));
-      assert.match(result.summary, /local \| upload \| success/);
-      assert.match(result.summary, /local \| total \| success/);
-      if (component === "web") assert.equal(result.license, "font license");
-    });
-  for (const scenario of [
-    "stale",
-    "manifest-source",
-    "missing",
-    "expired",
-    "corrupt",
-    "main-download",
-    "attempt-download",
-    "run-download",
-    "failure-download",
-    "skipped-download",
-    "unknown-download",
-    "main-upload",
-    "attempt-upload"
-  ]) {
-    test(`${component}: stop before publishing on ${scenario}`, async () => {
-      const result = await run(component, scenario);
-      assert.notEqual(result.status, 0, result.stdout + result.stderr);
-      assert.doesNotMatch(result.calls, /ssh .*publish-compatible.sh/);
-      if (!scenario.endsWith("-upload"))
-        assert.doesNotMatch(result.calls, /mktemp|tshb-test:/);
-      else assert.match(result.calls, /mktemp/);
-    });
-  }
+for (const approved of [true, false])
+  test(`Web: publish verified CI bytes without a local build (${approved})`, async () => {
+    const result = await run("stable", approved);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.calls, /ssh .*publish-compatible.sh/);
+    if (approved) assert.match(result.calls, new RegExp("d{40}"));
+    assert.doesNotMatch(result.calls, /forbidden-build/);
+    assert.equal(
+      result.calls.split("\n").filter((line) => line.startsWith("rsync "))
+        .length,
+      1
+    );
+    assert.match(result.calls, /ControlMaster=auto/);
+    assert.match(result.calls, /StrictHostKeyChecking=yes/);
+    assert.match(result.calls, /--no-o --no-g --timeout=180/);
+    assert.ok(result.uploaded.includes("artifact"));
+    assert.equal(result.uploadMode, 0o700);
+    assert.ok(result.uploaded.includes("candidate.json"));
+    assert.ok(result.uploaded.includes("ci-release.json"));
+    assert.ok(result.uploaded.includes("publish-compatible.sh"));
+    assert.ok(result.uploaded.includes("deploy-metrics.mjs"));
+    assert.ok(!result.uploaded.includes("download.zip"));
+    assert.match(result.summary, /local \| upload \| success/);
+    assert.match(result.summary, /local \| total \| success/);
+    assert.equal(result.license, "font license");
+  });
+for (const scenario of [
+  "stale",
+  "manifest-source",
+  "missing",
+  "expired",
+  "corrupt",
+  "main-download",
+  "attempt-download",
+  "run-download",
+  "failure-download",
+  "skipped-download",
+  "unknown-download",
+  "main-upload",
+  "attempt-upload"
+]) {
+  test(`Web: stop before publishing on ${scenario}`, async () => {
+    const result = await run(scenario);
+    assert.notEqual(result.status, 0, result.stdout + result.stderr);
+    assert.doesNotMatch(result.calls, /ssh .*publish-compatible.sh/);
+    if (!scenario.endsWith("-upload"))
+      assert.doesNotMatch(result.calls, /mktemp|tshb-test:/);
+    else assert.match(result.calls, /mktemp/);
+  });
 }
 
 for (const [scenario, phase, status] of [
@@ -389,7 +378,7 @@ for (const [scenario, phase, status] of [
   ["cleanup-failure", "remote-cleanup", 37]
 ]) {
   test(`transport failure: ${scenario} keeps its exit status and records the failed phase`, async () => {
-    const result = await run("admin", scenario);
+    const result = await run(scenario);
     assert.equal(result.status, status, result.stdout + result.stderr);
     assert.match(result.summary, new RegExp(`local \\| ${phase} \\| failure`));
     assert.match(result.summary, /local \| total \| failure/);
@@ -401,7 +390,7 @@ for (const [scenario, phase, status] of [
 }
 
 test("Web checks the API that became active during upload and publishes those staged bytes", async () => {
-  const result = await run("web", "api-changed-compatible");
+  const result = await run("api-changed-compatible");
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.calls, /rsync .*\ncheck API contract\n/);
   assert.match(
@@ -413,7 +402,7 @@ test("Web checks the API that became active during upload and publishes those st
 });
 
 test("Web leaves the staged package unpublished when the API changes incompatibly", async () => {
-  const result = await run("web", "api-changed-incompatible");
+  const result = await run("api-changed-incompatible");
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /incompatible API/);
   assert.doesNotMatch(result.calls, /publish-compatible.sh|rm -rf/);
@@ -421,115 +410,96 @@ test("Web leaves the staged package unpublished when the API changes incompatibl
 });
 
 test("a component reuses the CI socket without closing another component's connection", async () => {
-  const result = await run("admin", "shared-ssh");
+  const result = await run("shared-ssh");
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.calls, /-S .*shared-control/);
   assert.doesNotMatch(result.calls, /-O exit/);
 });
 
-for (const component of ["web", "admin"]) {
-  test(`${component}: a mismatched server Node version stops before staging or uploading`, async () => {
-    const result = await run(component, "node-mismatch");
-    assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.match(result.stderr, /server Node must be/);
-    assert.match(result.summary, /local \| node-check \| failure/);
-    assert.doesNotMatch(result.calls, /mktemp|rsync|publish-compatible.sh/);
-  });
-}
-
-test("admin: automatic deployment uses the verified package flags", async () => {
-  const result = await run("admin", "auto-config");
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.calls, /ssh .*publish-compatible.sh/);
+test(`Web: a mismatched server Node version stops before staging or uploading`, async () => {
+  const result = await run("node-mismatch");
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /server Node must be/);
+  assert.match(result.summary, /local \| node-check \| failure/);
+  assert.doesNotMatch(result.calls, /mktemp|rsync|publish-compatible.sh/);
 });
 
-for (const component of ["web", "admin"]) {
-  test(`${component}: unchanged verified inputs skip before remote staging and preserve actual identity`, async () => {
-    const result = await run(component, "select-skip");
+test(`Web: unchanged verified inputs skip before remote staging and preserve actual identity`, async () => {
+  const result = await run("select-skip");
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /"action":"skip"/);
+  assert.match(result.stdout, /remote writes=0/);
+  assert.doesNotMatch(
+    result.calls,
+    /ssh .*mktemp -d|rsync|publish-compatible.sh|rm -rf/
+  );
+  assert.match(result.summary, /Action: \*\*skip\*\*/);
+  assert.match(result.summary, /Actual accepted:/);
+});
+for (const scenario of ["select-missing", "select-input"]) {
+  test(`Web: ${scenario} requires a complete verified publication`, async () => {
+    const result = await run(scenario);
     assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.match(result.stdout, /"action":"skip"/);
-    assert.match(result.stdout, /remote writes=0/);
-    assert.doesNotMatch(
-      result.calls,
-      /ssh .*mktemp -d|rsync|publish-compatible.sh|rm -rf/
-    );
-    assert.match(result.summary, /Action: \*\*skip\*\*/);
-    assert.match(result.summary, /Actual accepted:/);
+    assert.match(result.calls, /rsync/);
+    assert.match(result.calls, /publish-compatible.sh/);
   });
-  for (const scenario of ["select-missing", "select-input"]) {
-    test(`${component}: ${scenario} requires a complete verified publication`, async () => {
-      const result = await run(component, scenario);
-      assert.equal(result.status, 0, result.stdout + result.stderr);
-      assert.match(result.calls, /rsync/);
-      assert.match(result.calls, /publish-compatible.sh/);
-    });
-  }
-  test(`${component}: a failed live verification cannot be treated as unchanged`, async () => {
-    const result = await run(component, "select-failure");
-    assert.equal(result.status, 43, result.stdout + result.stderr);
-    assert.match(result.stderr, /accepted artifact mismatch/);
+}
+test(`Web: a failed live verification cannot be treated as unchanged`, async () => {
+  const result = await run("select-failure");
+  assert.equal(result.status, 43, result.stdout + result.stderr);
+  assert.match(result.stderr, /accepted artifact mismatch/);
+  assert.doesNotMatch(
+    result.calls,
+    /ssh .*mktemp -d|rsync|publish-compatible.sh/
+  );
+});
+
+for (const scenario of [
+  "auto-stale",
+  "auto-main-discovery",
+  "auto-attempt-discovery",
+  "auto-run-discovery",
+  "auto-main-download"
+]) {
+  test(`Web: ${scenario} records superseded before any remote staging`, async () => {
+    const result = await run(scenario);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, /outcome=superseded/);
+    assert.doesNotMatch(result.stdout, /✓ .* accepted/);
     assert.doesNotMatch(
       result.calls,
       /ssh .*mktemp -d|rsync|publish-compatible.sh/
     );
+    assert.match(result.summary, /Outcome: \*\*superseded\*\*/);
+    if (scenario === "auto-stale")
+      assert.doesNotMatch(result.calls, /^ssh |\/artifacts/m);
+    if (scenario.endsWith("-discovery"))
+      assert.doesNotMatch(result.calls, /artifacts\/9\/zip/);
+  });
+}
+for (const scenario of [
+  "auto-main-upload",
+  "auto-attempt-upload",
+  "auto-failure-download",
+  "auto-unknown-download"
+]) {
+  test(`Web: ${scenario} stays failed and cannot claim a harmless skip`, async () => {
+    const result = await run(scenario);
+    assert.notEqual(result.status, 0, result.stdout + result.stderr);
+    assert.doesNotMatch(result.stdout, /outcome=superseded/);
+    assert.doesNotMatch(result.calls, /ssh .*publish-compatible.sh/);
+    if (scenario.endsWith("-upload")) {
+      assert.match(
+        result.stderr,
+        /remote stage retained for recovery: \/opt\/tsz-release-stage.ABC123/
+      );
+      assert.doesNotMatch(result.calls, /ssh .*rm -rf/);
+    } else assert.doesNotMatch(result.calls, /ssh .*mktemp -d|rsync/);
   });
 }
 
-test("admin: identical source with changed build settings publishes", async () => {
-  const result = await run("admin", "select-config");
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /build-config-changed/);
-  assert.match(result.calls, /publish-compatible.sh/);
-});
-
-for (const component of ["web", "admin"]) {
-  for (const scenario of [
-    "auto-stale",
-    "auto-main-discovery",
-    "auto-attempt-discovery",
-    "auto-run-discovery",
-    "auto-main-download"
-  ]) {
-    test(`${component}: ${scenario} records superseded before any remote staging`, async () => {
-      const result = await run(component, scenario);
-      assert.equal(result.status, 0, result.stdout + result.stderr);
-      assert.match(result.stdout, /outcome=superseded/);
-      assert.doesNotMatch(result.stdout, /✓ .* accepted/);
-      assert.doesNotMatch(
-        result.calls,
-        /ssh .*mktemp -d|rsync|publish-compatible.sh/
-      );
-      assert.match(result.summary, /Outcome: \*\*superseded\*\*/);
-      if (scenario === "auto-stale")
-        assert.doesNotMatch(result.calls, /^ssh |\/artifacts/m);
-      if (scenario.endsWith("-discovery"))
-        assert.doesNotMatch(result.calls, /artifacts\/9\/zip/);
-    });
-  }
-  for (const scenario of [
-    "auto-main-upload",
-    "auto-attempt-upload",
-    "auto-failure-download",
-    "auto-unknown-download"
-  ]) {
-    test(`${component}: ${scenario} stays failed and cannot claim a harmless skip`, async () => {
-      const result = await run(component, scenario);
-      assert.notEqual(result.status, 0, result.stdout + result.stderr);
-      assert.doesNotMatch(result.stdout, /outcome=superseded/);
-      assert.doesNotMatch(result.calls, /ssh .*publish-compatible.sh/);
-      if (scenario.endsWith("-upload")) {
-        assert.match(
-          result.stderr,
-          /remote stage retained for recovery: \/opt\/tsz-release-stage.ABC123/
-        );
-        assert.doesNotMatch(result.calls, /ssh .*rm -rf/);
-      } else assert.doesNotMatch(result.calls, /ssh .*mktemp -d|rsync/);
-    });
-  }
-}
-
 test("automatic current candidate still publishes normally", async () => {
-  const result = await run("admin", "auto-stable");
+  const result = await run("auto-stable");
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.calls, /publish-compatible.sh/);
   assert.doesNotMatch(result.stdout, /outcome=superseded/);
