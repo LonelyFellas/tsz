@@ -299,9 +299,9 @@ export const webWordlistEditor = /* @__PURE__ */ defineWebMessages(
     ],
     candidate_entries: ["候选词条", "候選詞條", "Candidate entries"],
     no_matching_entries_2: [
-      "没有匹配词条。",
-      "沒有匹配詞條。",
-      "No matching entries."
+      "没有可加入的匹配词条。已发布词条须通过测评审核后才能加入。",
+      "沒有可加入的匹配詞條。已發佈詞條須通過測評審核後才能加入。",
+      "No eligible entries found. Published entries must pass assessment review before they can be added."
     ],
     create_custom_entry: [
       "创建自定义词条",
