@@ -5,7 +5,7 @@ description: tsz Bug 的项目现场、跨仓与回归约束；Superpowers 不�
 
 # tsz Bug 修复
 
-遵循 [AGENTS.md](../../../AGENTS.md)。Superpowers 可用时用 `systematic-debugging` 处理通用排查；本技能补充项目约束，不再执行一套重复流程。不可用时按下述步骤完成。
+遵循 [AGENTS.md](../../../AGENTS.md)。以下项目约束始终适用；Superpowers 可用时用 `systematic-debugging` 处理通用排查，复用已有证据，不再执行一套重复流程。不可用时按下述步骤完成。
 
 1. 保存现场与用户改动，记录前置条件、最短操作、预期和实际异常。跨前后端问题核对相关 checkout、SHA、脏改动、部署版本、配置及数据；日志不暴露凭据。
 2. 沿实际调用链建立同一因果链的失败基线，再定位根因。允许诊断测试和临时探针；不能复现时继续比较版本、API、权限、缓存、数据与时序，不把猜测称为修复。

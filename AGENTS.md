@@ -9,7 +9,7 @@ PENDING 白名单为准。本仓库负责前端与部署编排。
 
 ### 通用流程与项目约束
 
-Superpowers 可用时，按任务调用其对应技能：新功能的 `brainstorming`、`writing-plans` 和执行技能，Bug 的 `systematic-debugging`，需要回归测试时的 `test-driven-development`，完成前的 `verification-before-completion`。按实际风险选择计划、实现和审查方式；不要把相同设计、验证或审查重复执行。项目专用补充分别见 [bugfix](.agents/skills/bugfix/SKILL.md)、[feature](.agents/skills/feature/SKILL.md)、[test](.agents/skills/test/SKILL.md)，接口变化按需使用 [contract-sync](.agents/skills/contract-sync/SKILL.md)。
+Superpowers 可用时，按任务调用其对应技能：新功能的 `brainstorming`、`writing-plans` 和执行技能，Bug 的 `systematic-debugging`，需要回归测试时的 `test-driven-development`，完成前的 `verification-before-completion`。按实际风险选择计划、实现和审查方式；不要把相同设计、验证或审查重复执行。新功能、Bug 和测试任务分别加载项目专用补充 [feature](.agents/skills/feature/SKILL.md)、[bugfix](.agents/skills/bugfix/SKILL.md) 和 [test](.agents/skills/test/SKILL.md)，无论插件是否可用均遵守其中项目约束；接口变化按需使用 [contract-sync](.agents/skills/contract-sync/SKILL.md)。
 
 Superpowers 不可用时使用上述本地技能及项目规则完成任务，不假装已调用插件；在交付结果中说明不可用。项目规则和用户明确指令优先于插件通用流程，尤其是：
 
