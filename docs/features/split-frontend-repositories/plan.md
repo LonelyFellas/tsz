@@ -95,3 +95,16 @@
 - Web 校验自身使用的错误信封字段，Admin 校验后台编辑器所用的结构化错误扩展。共享机器码目录按两端实际读取的码分别校验，保留共用鉴权码的校验。两端共用的端点及引用需要通过各自的门禁。
 - 生成的快照同时覆盖已存在的运行时解码器。固定 Rust OpenAPI 已引用一个未导出的 `LibrarySpace`，Web 快照明确记录此缺口，其他缺失引用会失败。等后端补齐后同步 Web 快照。
 - CI 仍校验固定 Rust SHA。真实发布使用当前在线 API 和原有发布锁。Web 从本仓取快照，Admin 从固定版本共享包取 Admin 快照。
+
+### API 契约隔离验收
+
+- 使用当前线上 API `c18f9873` 的 OpenAPI 副本演练：删除后台词库能力端点或后台专用错误码只阻断 Admin，删除 C 端词典详情端点或 C 端专用错误码只阻断 Web，共用 `invalid_token` 缺失会阻断两端。未修改测试机后端。
+- Web [PR #1069](https://github.com/Nyaapet/tsz/pull/1069) 合入 `ab2100ff`。[主线 CI](https://github.com/Nyaapet/tsz/actions/runs/47274419861) 只校验 Web 快照并生成 Web 制品。[自动部署](https://github.com/Nyaapet/tsz/actions/runs/47274780499) 验收 Web `1.0.2763`，Admin 的活动链接和回执一致。独立审查两轮，已修复错误码作用域。
+- [发包工作流](https://github.com/Nyaapet/tsz/actions/runs/47274817739) 发布 [frontend-core 0.3.0](https://github.com/Nyaapet/tsz/releases/tag/frontend-core-v0.3.0)。Admin [PR #4](https://github.com/Nyaapet/tsz-admin/pull/4) 合入 `726f3963`，[主线 CI](https://github.com/Nyaapet/tsz-admin/actions/runs/47276042677) 只校验 Admin 快照并生成 Admin 制品，[自动部署](https://github.com/Nyaapet/tsz-admin/actions/runs/47276728786) 验收 `1.1.9`。消费方独立审查通过。
+- 独立复查两端实际制品摘要和 HTTPS 版本，首页均返回 200。Admin 发布前后 Web 的活动链接、回执与版本一致，Rust API 仍为 `c18f9873`。
+
+### LibrarySpace 定义回补
+
+- Rust 将已有 `LibrarySpace` 注册到 OpenAPI 组件，原生导出的语义差异只有 `owned`、`favorites` 两个既有枚举值的定义。库空间请求的 wire 格式维持原行为。
+- Web 使用完整定义，去掉缺失引用的例外。新快照拒绝未定义的类型及枚举变化，Admin 的原有快照对补齐定义仍然兼容。
+- 测试服先通过 Rust 主线 CI 和原生控制器发布，再切换 Web 固定预检目标和发布快照。Rust 发布链路识别当前仓库，旧回执继续校验。
