@@ -277,6 +277,61 @@ describe("语雀统一音标规则", () => {
     ).toMatchObject({ ok: true, value: "ˈbɒtlɪŋ" });
   });
 
+  it.each([
+    ["cottoning", "ˈkɒtnɪŋ", "uk", "ˈkɒtənɪŋ"],
+    ["cottoning", "ˈkɑːtnɪŋ", "us", "ˈkɑːtənɪŋ"],
+    ["catnip", "ˈkætnɪp", "common", "ˈkætənɪp"],
+    ["button", "ˈbʌtn", "uk", "ˈbʌtən"],
+    ["catnip", "ˈkæt.nɪp", "uk", "ˈkæt.nɪp"]
+  ] as const)(
+    "按 %s 的 %s 输入统一转换连续 tn",
+    (word, input, dialect, expected) => {
+      const first = convertDictionaryToUnified(
+        input,
+        word,
+        dialect,
+        "citation"
+      );
+      expect(first).toMatchObject({ ok: true, value: expected });
+      expect(
+        convertDictionaryToUnified(expected, word, dialect, "citation")
+      ).toEqual(first);
+    }
+  );
+
+  it("转换一段音标中的多处 tn", () => {
+    expect(
+      convertDictionaryToUnified("ˈkætnɪpˌkætnæp", "catnip-catnap", "uk")
+    ).toMatchObject({ ok: true, value: "ˈkætənɪpˌkætənæp" });
+  });
+
+  it("实际发音转换保留 200 字符上限，超出时不返回部分结果", () => {
+    const words = Array<string>(22).fill("cottoning");
+    const phones = Array<string>(22).fill("ˈkɒtnɪŋ");
+    expect(
+      convertDictionaryToUnified(
+        [...phones, "tu"].join(" "),
+        [...words, "to"].join(" "),
+        "uk"
+      )
+    ).toMatchObject({ ok: true, value: "ˈkɒtənɪŋ ".repeat(22) + "tu" });
+    expect(
+      convertDictionaryToUnified(
+        [...phones, "ˈkɒtnɪŋ"].join(" "),
+        [...words, "cottoning"].join(" "),
+        "uk"
+      )
+    ).toMatchObject({ ok: false });
+  });
+
+  it("美式弱读的 button 对以 tn 或 tn̩ 输入的音标优先补 ə", () => {
+    for (const input of ["ˈbʌtn", "ˈbʌtn̩"]) {
+      expect(
+        convertDictionaryToUnified(input, "button", "us", "weak")
+      ).toMatchObject({ ok: true, value: "ˈbʌtən" });
+    }
+  });
+
   it("不把美式实际发音中的裸 u 全局降为 ʊ", () => {
     expect(convertDictionaryToUnified("tu", "to", "us")).toMatchObject({
       ok: true,
@@ -323,6 +378,9 @@ describe("语雀统一音标规则", () => {
   });
 
   it("Azure IPA 不套用实际发音的清浊化、补 ə 和卷舌元音降级", () => {
+    expect(
+      convertDictionaryToAzureIpa("ˈkɒtnɪŋ", "cottoning", "en-GB")
+    ).toMatchObject({ ok: true, value: "ˈkɒtnɪŋ" });
     expect(convertDictionaryToUnified("stænd", "stand", "us")).toMatchObject({
       value: "sdænd"
     });
@@ -471,7 +529,7 @@ describe("语雀统一音标规则", () => {
       convertDictionaryToUnified("ˈdɪfɛrent", "different", "uk")
     ).toMatchObject({ value: "ˈdɪfrənt" });
     expect(
-      convertDictionaryToUnified("ˈbʌtn", "button", "us", "weak")
+      convertDictionaryToUnified("ˈbʌtən", "button", "us", "weak")
     ).toMatchObject({ value: "ˈbʌʔən", notices: [] });
     expect(
       convertDictionaryToUnified("ˈɪtəli", "Italy", "us", "weak")
