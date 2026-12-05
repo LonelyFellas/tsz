@@ -33,6 +33,8 @@ export function LearningAnswerAudio({
     queryFn: ({ signal }) =>
       api.learning.audio(runId, questionId, accent, { signal })
   });
+  if (prompt && (!available || !audio.data?.audio)) return null;
+
   return (
     <div
       className={cn(

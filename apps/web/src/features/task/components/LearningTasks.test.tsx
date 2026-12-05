@@ -702,6 +702,9 @@ it("renders meaning choices and submits the selected option ID", async () => {
       expect.anything()
     )
   );
+  expect(
+    within(option.closest("form")!).queryByText(/正式音频/)
+  ).not.toBeInTheDocument();
   expect(screen.queryByLabelText("英文拼写")).not.toBeInTheDocument();
   expect(
     screen.queryByText(/已自动改为拼写练习|正确答案：/)
