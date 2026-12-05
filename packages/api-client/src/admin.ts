@@ -268,7 +268,8 @@ function requireLifecycleBatchIdentity<
  */
 export function createAdminEndpoints(
   http: HttpClient,
-  getSessionGeneration?: () => number
+  getSessionGeneration?: () => number,
+  loginHeaders?: HeadersInit
 ) {
   let audioGenerationQueue: Promise<unknown> = Promise.resolve();
   return {
@@ -306,7 +307,7 @@ export function createAdminEndpoints(
         http.post<AdminAuthResponse>(
           "/auth/login",
           { phone, password, code },
-          { skipAuth: true }
+          { skipAuth: true, ...(loginHeaders && { headers: loginHeaders }) }
         ),
       /** POST /admin/auth/refresh — 刷新 access token（refresh cookie 自动携带，无 body）。 */
       refresh: () => http.post<RefreshResponse>("/auth/refresh"),

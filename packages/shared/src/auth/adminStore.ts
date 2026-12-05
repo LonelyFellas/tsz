@@ -10,6 +10,7 @@ export interface AdminAuthState {
   hydrated: boolean;
   connectionError: boolean;
   refreshUnconfirmed: boolean;
+  reauthenticationRequired: boolean;
   /** 后端缺少新版授权事实；不当作临时网络故障或有效身份。 */
   permissionModelIncompatible: boolean;
   setProfile: (profile: AdminProfile | null) => void;
@@ -30,13 +31,16 @@ export function createAdminAuthStore(): AdminAuthStore {
     hydrated: false,
     connectionError: false,
     refreshUnconfirmed: false,
+    reauthenticationRequired: false,
     permissionModelIncompatible: false,
     setProfile: (profile) =>
       set({
         profile,
         role: profile?.role ?? null,
         permissionModelIncompatible: false,
-        ...(profile ? { hydrated: true, connectionError: false } : {})
+        ...(profile
+          ? { hydrated: true, connectionError: false }
+          : { reauthenticationRequired: false })
       }),
     setHydrated: (hydrated) => set({ hydrated })
   }));
