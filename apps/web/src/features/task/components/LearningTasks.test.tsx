@@ -483,6 +483,29 @@ it("历史批次的全局摘要明确标注任务当前轮次", async () => {
   expect(await screen.findByText(/任务当前第 2 轮已覆盖/)).toBeInTheDocument();
 });
 
+it("submits a spelling answer on LAN HTTP without randomUUID", async () => {
+  vi.stubGlobal("crypto", {
+    getRandomValues: crypto.getRandomValues.bind(crypto)
+  });
+  try {
+    renderWithProviders(<LearningPractice id="run" />);
+    fireEvent.change(await screen.findByLabelText("英文拼写"), {
+      target: { value: "apple" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+    await waitFor(() => expect(mocks.answer).toHaveBeenCalledOnce());
+    expect(mocks.answer.mock.calls[0]![1]).toMatchObject({
+      question_id: "q1",
+      answer: "apple",
+      idempotency_key: expect.stringMatching(
+        /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/
+      )
+    });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("a choice task falls back to spelling for a question without options", async () => {
   mocks.run.mockResolvedValue({ ...run, question_type: "choice_zh_to_en" });
   renderWithProviders(<LearningPractice id="run" />);
@@ -628,6 +651,74 @@ it("choice selection waits for explicit submission and renders only server-owned
   expect(
     screen.queryByRole("link", { name: "查看待巩固内容与复习安排" })
   ).not.toBeInTheDocument();
+});
+
+it("renders meaning choices and submits the selected option ID", async () => {
+  const item = {
+    ...question,
+    prompt: null,
+    meaning_choice: {
+      spelling: "center",
+      options: [
+        { option_id: "o-center", definition: "中央；中心" },
+        { option_id: "o-edge", definition: "边缘" },
+        { option_id: "o-side", definition: "侧面" },
+        { option_id: "o-corner", definition: "角落" }
+      ]
+    }
+  };
+  mocks.run.mockResolvedValue({ ...run, question_type: "choice_en_to_zh" });
+  mocks.questions.mockResolvedValue({
+    items: [item],
+    pagination: { total_pages: 1 }
+  });
+  mocks.answer.mockImplementation(async () => {
+    mocks.questions.mockResolvedValue({
+      items: [
+        {
+          ...item,
+          answered: true,
+          feedback: {
+            submitted_answer: "o-edge",
+            is_correct: false,
+            accepted_answers: ["中央；中心"],
+            correct_option_id: "o-center"
+          }
+        }
+      ],
+      pagination: { total_pages: 1 }
+    });
+  });
+  renderWithProviders(<LearningPractice id="run" />);
+  const option = await screen.findByRole("radio", { name: "边缘" });
+  expect(
+    within(option.closest("form")!).getByRole("heading", { name: /center/ })
+  ).toBeInTheDocument();
+  await waitFor(() =>
+    expect(mocks.audio).toHaveBeenCalledWith(
+      "run",
+      "q1",
+      "uk",
+      expect.anything()
+    )
+  );
+  expect(
+    within(option.closest("form")!).queryByText(/正式音频/)
+  ).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("英文拼写")).not.toBeInTheDocument();
+  expect(
+    screen.queryByText(/已自动改为拼写练习|正确答案：/)
+  ).not.toBeInTheDocument();
+  fireEvent.click(option);
+  expect(mocks.answer).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+  await waitFor(() => expect(mocks.answer).toHaveBeenCalledOnce());
+  expect(mocks.answer.mock.calls[0]![1]).toMatchObject({
+    question_id: "q1",
+    answer: "o-edge"
+  });
+  expect(await screen.findByText(/你的答案：/)).toHaveTextContent("边缘");
+  expect(screen.getByText(/正确答案：/)).toHaveTextContent("中央；中心");
 });
 
 it("mastery practice records uncertainty and restores the server retry queue", async () => {

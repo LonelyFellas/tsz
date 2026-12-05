@@ -224,16 +224,15 @@ export function HandwritingAnswerField({
 
   const showInput = keyMode || recognized || Boolean(value);
   return (
-    <div className="mx-auto grid w-full max-w-xl gap-3 text-left">
-      <div className="flex items-center justify-between gap-3">
-        {!keyMode && (
-          <span className="text-sm font-medium">
-            {text("webTask:handwriting_board")}
-          </span>
-        )}
+    <div className="grid w-full gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="px-1 text-sm font-medium text-foreground-muted">
+          {text("webTask:practice_answer")}
+        </span>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
+          size="compact"
           className="ml-auto"
           disabled={disabled || drawing}
           onClick={switchMode}
@@ -255,11 +254,19 @@ export function HandwritingAnswerField({
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-4 top-3/4 border-t border-dashed border-border"
             />
+            {!ink && !drawing && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-4 top-1/2 -translate-y-1/2 text-sm text-foreground-subtle"
+              >
+                {text("webTask:write_answer_here")}
+              </span>
+            )}
             <canvas
               ref={board}
               role="img"
               aria-label={text("webTask:handwriting_board")}
-              className="relative block h-44 w-full touch-none cursor-crosshair select-none text-foreground sm:h-56"
+              className="relative block h-36 w-full touch-none cursor-crosshair select-none text-foreground sm:h-44"
               onPointerDown={start}
               onPointerMove={move}
               onPointerUp={(event) => finish(event, true)}
@@ -323,6 +330,14 @@ export function HandwritingAnswerField({
           </label>
           <Input
             id={answerId}
+            className={
+              keyMode
+                ? "font-[family-name:var(--tsz-font-words)] min-h-20 rounded-2xl px-4 text-lg sm:px-6 sm:text-2xl"
+                : undefined
+            }
+            placeholder={
+              keyMode ? text("webTask:enter_the_english_spelling") : undefined
+            }
             value={value}
             onChange={(event) => onChange(event.target.value)}
             disabled={disabled || loading || drawing}

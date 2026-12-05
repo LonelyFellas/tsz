@@ -1,4 +1,6 @@
 "use client";
+
+import { randomUuid } from "@tsz/shared";
 import {
   webCommon,
   localText,
@@ -211,11 +213,6 @@ function PlanForm({
   }, [selectionKey, questionTypes]);
   const handwriting = questionTypes.includes("handwriting_zh_to_en");
   const choice = questionTypes.includes("choice_zh_to_en");
-  const questionType = handwriting
-    ? "handwriting_zh_to_en"
-    : choice
-      ? "choice_zh_to_en"
-      : "spelling_zh_to_en";
   const mixedPractice = choice && questionTypes.includes("spelling_zh_to_en");
   const validQuestionTypes = questionTypes.length > 0;
   const capabilities = useQuery({
@@ -234,9 +231,19 @@ function PlanForm({
     : capabilities.data;
   const masterySupported =
     advertisedCapabilities?.practice_modes?.includes("mastery_v1") === true;
+  const meaningChoiceSupported =
+    advertisedCapabilities?.question_types.includes("choice_en_to_zh") === true;
+  // The persisted checkbox is a choice preference; the service decides the direction.
+  const choiceType = meaningChoiceSupported
+    ? "choice_en_to_zh"
+    : "choice_zh_to_en";
+  const questionType = handwriting
+    ? "handwriting_zh_to_en"
+    : choice
+      ? choiceType
+      : "spelling_zh_to_en";
   const choiceSupported =
-    advertisedCapabilities?.question_types.includes("choice_zh_to_en") ===
-      true &&
+    advertisedCapabilities?.question_types.includes(choiceType) === true &&
     advertisedCapabilities.choice_policies?.includes("strict_tiered_v1") ===
       true;
   const handwritingSupported =
@@ -250,7 +257,7 @@ function PlanForm({
       "resume_wordlist_v1"
     ) === true;
   const unsupportedSelection =
-    (questionType === "choice_zh_to_en" && !choiceSupported) ||
+    (choice && !choiceSupported) ||
     (handwriting && !handwritingSupported) ||
     (mixedPractice && !mixedSupported) ||
     (directPractice && !directSupported);
@@ -306,7 +313,7 @@ function PlanForm({
   };
   const input: PreviewLearningPlan = {
     ...(masterySupported ? { practice_mode: "mastery_v1" as const } : {}),
-    ...(questionType === "choice_zh_to_en"
+    ...(choice
       ? {
           question_type: questionType,
           choice_policy: mixedPractice
@@ -367,7 +374,7 @@ function PlanForm({
         !validCount ||
         !validQuestionTypes ||
         unsupportedSelection ||
-        (questionType === "choice_zh_to_en" && !choiceSupported) ||
+        (choice && !choiceSupported) ||
         (handwriting && !handwritingSupported)
       ) {
         requestAnimationFrame(() =>
@@ -410,7 +417,7 @@ function PlanForm({
         ...(directPractice ? { reuse_active: true } : {}),
         ...(partialChoice ? { accept_partial_choice: true } : {}),
         name: name.trim(),
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: randomUuid(),
         preview_fingerprint: preview.data.preview_fingerprint
       };
     }
@@ -437,7 +444,7 @@ function PlanForm({
           return;
         }
         startIntent.current ??= {
-          idempotency_key: crypto.randomUUID(),
+          idempotency_key: randomUuid(),
           expected_revision: result.task.revision,
           after_run_id: result.current_run?.id ?? null
         };
@@ -718,7 +725,12 @@ function PlanForm({
                     [
                       "choice_zh_to_en",
                       localText(webTask, "webTask:multiple_choice"),
-                      localText(webTask, "webTask:read_chinese_choose_english")
+                      localText(
+                        webTask,
+                        meaningChoiceSupported
+                          ? "webTask:read_english_choose_chinese"
+                          : "webTask:read_chinese_choose_english"
+                      )
                     ],
                     [
                       "spelling_zh_to_en",
@@ -1074,7 +1086,7 @@ function PlanForm({
                                 )}
                               </p>
                             ) : (
-                              questionType === "choice_zh_to_en" && (
+                              choice && (
                                 <p>
                                   {uiText(
                                     "webTask:practise_only_content_with_reliable_multiple_choice_options_without_swit"

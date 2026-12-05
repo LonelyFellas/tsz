@@ -1,4 +1,6 @@
 "use client";
+
+import { randomUuid } from "@tsz/shared";
 import { localText, type WebNotice, webErrorText } from "@/i18n/catalog";
 
 import { useWebText } from "@/i18n/client";
@@ -123,7 +125,7 @@ export function PlanCoverage({
       after_cycle_id: c.id,
       expected_revision: plan.task.revision,
       preview_fingerprint: preview.preview.preview_fingerprint,
-      idempotency_key: crypto.randomUUID()
+      idempotency_key: randomUuid()
     };
     try {
       await api.learningPlans.cycleCreate(plan.task.id, intent.current, {

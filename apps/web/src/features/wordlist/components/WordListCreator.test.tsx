@@ -39,6 +39,51 @@ const candidate = {
   label: "apple",
   glosses: ["苹果"]
 };
+it("局域网 HTTP 下可以在文件夹中创建并保存自定义词表", async () => {
+  vi.stubGlobal("crypto", {
+    getRandomValues: crypto.getRandomValues.bind(crypto)
+  });
+  vi.mocked(api.wordList.suggestions).mockResolvedValue({ items: [] });
+  vi.mocked(api.wordList.create).mockResolvedValue({ id: "created" } as never);
+
+  try {
+    renderWithProviders(<WordListCreator folderId="test-folder" />);
+    fireEvent.change(screen.getByLabelText("词表名称"), {
+      target: { value: "局域网词表" }
+    });
+    const word = screen.getByPlaceholderText("输入单词或短语");
+    fireEvent.change(word, { target: { value: "my own phrase" } });
+    fireEvent.blur(word);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "创建自定义词条" })
+    );
+    fireEvent.change(screen.getByLabelText("自定义释义 1"), {
+      target: { value: "自定义释义" }
+    });
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    const uuid = expect.stringMatching(
+      /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/
+    );
+    await waitFor(() =>
+      expect(api.wordList.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          folder_id: "test-folder",
+          name: "局域网词表",
+          idempotency_key: uuid,
+          items: [
+            expect.objectContaining({
+              item_id: uuid,
+              custom_word: { word: "my own phrase", definition: "自定义释义" }
+            })
+          ]
+        })
+      )
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("选定候选后焦点保留在词条输入框", async () => {
   renderWithProviders(<WordListCreator />);
   const input = screen.getByPlaceholderText("输入单词或短语");

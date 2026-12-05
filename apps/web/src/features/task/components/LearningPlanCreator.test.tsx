@@ -638,6 +638,32 @@ it("keeps both practice types selected and uses the existing mixed mastery algor
     "mixed_tiered_v1"
   );
 });
+it("uses English-to-Chinese choices for a new practice when advertised", async () => {
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en", "choice_zh_to_en", "choice_en_to_zh"],
+    choice_policies: ["strict_tiered_v1", "mixed_tiered_v1"],
+    practice_features: ["mixed_types_v1", "resume_wordlist_v1"],
+    practice_modes: ["mastery_v1"]
+  });
+  renderWithProviders(
+    <LearningTaskCreator wordlistId="list" owned directPractice />
+  );
+  await screen.findByText("可练习 35 项内容");
+  fireEvent.click(screen.getByRole("checkbox", { name: /^单选/ }));
+  await waitFor(() =>
+    expect(mocks.preview.mock.lastCall![0]).toMatchObject({
+      question_type: "choice_en_to_zh",
+      choice_policy: "mixed_tiered_v1"
+    })
+  );
+  fireEvent.click(screen.getByRole("button", { name: "开始练习" }));
+  await waitFor(() =>
+    expect(mocks.create.mock.lastCall![0]).toMatchObject({
+      question_type: "choice_en_to_zh"
+    })
+  );
+});
+
 it("waits for practice capabilities before previewing so a slow response cannot bypass mastery", async () => {
   let finish!: (value: unknown) => void;
   mocks.capabilities.mockImplementationOnce(

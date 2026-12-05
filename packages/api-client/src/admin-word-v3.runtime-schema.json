@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED minimal response/error schema closure. 勿手改；重新运行 sync:openapi。",
-  "_source": "/Users/darwish/.codex/worktrees/admin-overnight-idle/tsz-rust/docs/openapi.json",
-  "_source_sha256": "28756f43ed84a21e5944c78f5ce6317679d1d575d27c5297e3010bffe22c6df4",
+  "_source": "../../../../backend/practice-question-experience/docs/openapi.json",
+  "_source_sha256": "faa169cbce7d5a271004fa84cf5d0828bb646e046343de996bff69c9c2a1eb5a",
   "roots": [
     "LexiconTaxonomy",
     "LexiconTaxonomyKind",
@@ -2653,6 +2653,27 @@
       },
       "additionalProperties": false
     },
+    "LearningMeaningChoice": {
+      "type": "object",
+      "required": ["spelling", "options"],
+      "properties": {
+        "options": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LearningMeaningOption" }
+        },
+        "spelling": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "LearningMeaningOption": {
+      "type": "object",
+      "required": ["option_id", "definition"],
+      "properties": {
+        "definition": { "type": "string" },
+        "option_id": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
     "LearningOption": {
       "type": "object",
       "required": ["option_id", "spelling"],
@@ -2873,6 +2894,7 @@
           ]
         },
         "id": { "type": "string", "format": "uuid" },
+        "meaning_choice": { "$ref": "#/$defs/LearningMeaningChoice" },
         "options": {
           "type": "array",
           "items": { "$ref": "#/$defs/LearningOption" }

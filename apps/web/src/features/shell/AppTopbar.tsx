@@ -240,8 +240,8 @@ function TopbarPanels({ hydrated }: { hydrated: boolean }) {
   }
 
   return (
-    <header className="sticky top-0 z-50 bg-background/75 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-3 sm:px-5">
+    <header className="h-(--app-topbar-height) [--app-topbar-height:calc(4rem+var(--app-topbar-safe-top))] [--app-topbar-safe-top:env(safe-area-inset-top,0px)] sm:sticky sm:top-0 sm:z-50 sm:bg-background/75 sm:backdrop-blur-xl sm:[--app-topbar-safe-top:0px]">
+      <div className="fixed inset-x-0 top-0 z-50 mx-auto flex h-(--app-topbar-height) w-full items-center justify-between gap-3 bg-background px-3 pt-(--app-topbar-safe-top) sm:static sm:max-w-6xl sm:bg-transparent sm:px-5">
         <Popover
           open={panel === "navigation"}
           onOpenChange={(open) => toggle("navigation", open)}
