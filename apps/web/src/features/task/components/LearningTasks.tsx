@@ -57,6 +57,12 @@ const hintText = "text-sm leading-6 text-foreground-muted";
 const retryLink =
   "ml-1 font-medium text-primary underline-offset-4 hover:underline";
 function questionTypeLabel(type?: string, types?: LearningQuestionType[]) {
+  if (
+    type === "handwriting_zh_to_en" ||
+    types?.includes("handwriting_zh_to_en")
+  ) {
+    return localText(webTask, "webTask:handwriting_spelling");
+  }
   if (types?.includes("choice_zh_to_en") && types.includes("spelling_zh_to_en"))
     return localText(
       webTask,
@@ -745,11 +751,6 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     refetchOnWindowFocus: "always",
     queryFn: ({ signal }) => api.learning.run(id, { signal })
   });
-  const capabilities = useQuery({
-    queryKey: ["learning", userId, "capabilities"],
-    queryFn: ({ signal }) => api.learning.capabilities({ signal }),
-    retry: false
-  });
   const qs = useQuery({
     queryKey: ["learning", userId, "questions", id, page],
     refetchOnMount: "always",
@@ -899,12 +900,6 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const r = run.data;
   const choice = !!next?.options;
   const choiceTask = r.question_type === "choice_zh_to_en";
-  const handwritingAvailable =
-    r.question_type === "handwriting_zh_to_en" ||
-    ((choiceTask || r.question_type === "spelling_zh_to_en") &&
-      capabilities.data?.practice_features?.includes(
-        "spelling_handwriting_v1"
-      ) === true);
   const includesSpelling =
     !choiceTask ||
     plan.data?.question_types?.includes("spelling_zh_to_en") === true ||
@@ -1056,17 +1051,31 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       setDraft({ questionId: next.id, value })
                     }
                   />
-                ) : (
+                ) : r.question_type === "handwriting_zh_to_en" ? (
                   <HandwritingAnswerField
                     key={next.id}
                     runId={id}
                     questionId={next.id}
                     onRecognitionChange={onRecognitionChange}
-                    handwritingAvailable={handwritingAvailable}
                     value={answer}
                     disabled={busy || uncertain}
                     onChange={(value) =>
                       setDraft({ questionId: next.id, value })
+                    }
+                  />
+                ) : (
+                  <input
+                    className="mx-auto block min-h-14 w-full max-w-md rounded-full border border-border bg-surface px-6 text-center text-xl font-medium tracking-wide text-foreground transition-shadow placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-foreground-subtle focus-visible:border-primary/50 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/15 disabled:opacity-50"
+                    aria-label={uiText("webTask:english_spelling")}
+                    placeholder={uiText("webTask:enter_the_english_spelling")}
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    maxLength={200}
+                    value={answer}
+                    disabled={busy || uncertain}
+                    onChange={(e) =>
+                      setDraft({ questionId: next.id, value: e.target.value })
                     }
                   />
                 )}
