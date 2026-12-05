@@ -245,6 +245,7 @@
     "post /api/v1/admin/admins",
     "post /api/v1/admin/admins/create-code",
     "post /api/v1/admin/admins/{admin_id}/reset-password",
+    "post /api/v1/admin/auth/activity",
     "post /api/v1/admin/auth/change-password",
     "post /api/v1/admin/auth/login",
     "post /api/v1/admin/auth/login-code",

@@ -206,6 +206,7 @@
     "post /api/v1/admin/admins": "0d00124c8efffd1cddfd69da519f2e76eec1fa9b577c4fcb0c4049d2d151d6e6",
     "post /api/v1/admin/admins/create-code": "e2a9f63275186ea1a286688c0e580ab5a2807ea57383d1bf713a587ae14630f0",
     "post /api/v1/admin/admins/{admin_id}/reset-password": "25e388fd0b6e976adc0cf62578e3c3345f522d9ac6730a0971d4e36afff22f1b",
+    "post /api/v1/admin/auth/activity": "b8bf29d656f2986a6a9fa9348efd74c9df0411a42dcf7222bb4c6a862065abb2",
     "post /api/v1/admin/auth/change-password": "3b021be0161d05b82d2f91df622b535cfe73e910e96e4ed422d5c4d0a7481b27",
     "post /api/v1/admin/auth/login": "dfaf4168bd432f377a76ba75e53e95eaf3c02a8a843c129d82b6366715275888",
     "post /api/v1/admin/auth/login-code": "c799940a4bf4e90db01735f59127c746437637e8b234403ed96ec99d6493c5ae",
