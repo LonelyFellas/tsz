@@ -1407,26 +1407,41 @@ it("localized suggested names stay within 50 code points and become a stable dra
   expect(draft).toBe("🙂".repeat(41) + " practice");
 });
 
-it("creates an exclusive handwriting practice using the advertised question type", async () => {
+it("restores legacy handwriting as spelling and creates a mixed practice without a third question type", async () => {
+  sessionStorage.setItem(
+    `wordlist-practice-types:${mocks.user.id}:list`,
+    JSON.stringify(["handwriting_zh_to_en"])
+  );
   mocks.capabilities.mockResolvedValue({
     question_types: [
       "spelling_zh_to_en",
       "choice_zh_to_en",
+      "choice_en_to_zh",
       "handwriting_zh_to_en"
     ],
     choice_policies: ["strict_tiered_v1", "mixed_tiered_v1"],
-    practice_features: ["mixed_types_v1", "resume_wordlist_v1"],
+    practice_features: [
+      "mixed_types_v1",
+      "resume_wordlist_v1",
+      "spelling_handwriting_v1"
+    ],
     practice_modes: ["mastery_v1"]
   });
   renderWithProviders(<LearningTaskCreator wordlistId="list" directPractice />);
-  const handwriting = await screen.findByRole("checkbox", { name: /手写拼写/ });
-  fireEvent.click(handwriting);
+  const spelling = await screen.findByRole("checkbox", { name: /^拼写 / });
+  expect(spelling).toBeChecked();
   expect(
-    screen.getByRole("checkbox", { name: "拼写 看中文，写英文" })
-  ).not.toBeChecked();
+    screen.queryByRole("checkbox", { name: /手写拼写/ })
+  ).not.toBeInTheDocument();
+  const choice = await screen.findByRole("checkbox", { name: /^单选 看英文/ });
+  fireEvent.click(choice);
+  expect(spelling).toBeChecked();
   await waitFor(() =>
     expect(mocks.preview).toHaveBeenLastCalledWith(
-      expect.objectContaining({ question_type: "handwriting_zh_to_en" }),
+      expect.objectContaining({
+        question_type: "choice_en_to_zh",
+        choice_policy: "mixed_tiered_v1"
+      }),
       expect.anything()
     )
   );
@@ -1436,13 +1451,13 @@ it("creates an exclusive handwriting practice using the advertised question type
   await waitFor(() =>
     expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        question_type: "handwriting_zh_to_en",
+        question_type: "choice_en_to_zh",
+        choice_policy: "mixed_tiered_v1",
         reuse_active: true
       }),
       expect.anything()
     )
   );
-  expect(mocks.create.mock.calls[0]?.[0]).not.toHaveProperty("choice_policy");
   await waitFor(() =>
     expect(mocks.push).toHaveBeenCalledWith("/student/practice/run")
   );
