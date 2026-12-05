@@ -51,6 +51,7 @@ vi.mock("@/stores/user", () => ({
   )
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+import { HandwritingAnswerField } from "./HandwritingAnswerField";
 import { PlanCoverage } from "./PlanCoverage";
 import type { LearningPlan } from "@tsz/types";
 import {
@@ -1016,6 +1017,62 @@ it("迟到的旧语言写入错误不会覆盖新语言或重放请求", async (
     "Check the current state"
   );
   expect(start).toHaveBeenCalledTimes(1);
+});
+
+it("finishes the active stroke before falling back to keyboard when recognition is disabled", () => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  );
+  const getContext = vi
+    .spyOn(HTMLCanvasElement.prototype, "getContext")
+    .mockReturnValue(null);
+  try {
+    const tree = (handwritingAvailable: boolean) => (
+      <HandwritingAnswerField
+        runId="run"
+        questionId="q1"
+        value=""
+        disabled={false}
+        handwritingAvailable={handwritingAvailable}
+        onChange={vi.fn()}
+        onRecognitionChange={vi.fn()}
+      />
+    );
+    const view = renderWithProviders(tree(true));
+    const canvas = screen.getByRole("img", {
+      name: "手写白板"
+    }) as HTMLCanvasElement;
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 400, 200)
+    );
+    canvas.setPointerCapture = vi.fn();
+    const event = new MouseEvent("pointerdown", {
+      bubbles: true,
+      cancelable: true,
+      clientX: 10,
+      clientY: 10
+    });
+    Object.defineProperty(event, "pointerId", { value: 1 });
+    fireEvent(canvas, event);
+    view.rerender(tree(false));
+    expect(canvas).toBeInTheDocument();
+    const end = new MouseEvent("pointerup", {
+      bubbles: true,
+      clientX: 20,
+      clientY: 20
+    });
+    Object.defineProperty(end, "pointerId", { value: 1 });
+    fireEvent(canvas, end);
+    expect(screen.getByLabelText("英文拼写")).toBeEnabled();
+    expect(canvas).not.toBeInTheDocument();
+  } finally {
+    getContext.mockRestore();
+    vi.unstubAllGlobals();
+  }
 });
 
 it("suppresses the handwriting board context menu without blocking the answer input menu", async () => {

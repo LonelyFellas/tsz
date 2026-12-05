@@ -66,11 +66,13 @@ export function HandwritingAnswerField({
   const aspect = useRef(1);
   const request = useRef<AbortController | null>(null);
   const [keyMode, setKeyMode] = useState(false);
-  const showBoard = handwritingAvailable && !keyMode;
   const [ink, setInk] = useState(false);
   const [canRecognize, setCanRecognize] = useState(false);
   const [drawing, setDrawing] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Keep the captured pointer and the option to cancel recognition until the current action ends.
+  const hasHandwriting = handwritingAvailable || drawing || loading;
+  const showBoard = hasHandwriting && !keyMode;
   const [recognized, setRecognized] = useState(false);
   const [error, setError] = useState<"failed" | "empty" | null>(null);
 
@@ -230,7 +232,7 @@ export function HandwritingAnswerField({
   const showResult = showBoard && recognized;
   return (
     <div className="mx-auto grid w-full max-w-xl gap-3 text-left">
-      {handwritingAvailable && (
+      {hasHandwriting && (
         <div className="flex select-none items-center justify-between gap-3 [-webkit-touch-callout:none]">
           {showBoard && (
             <span className="text-sm font-medium">
