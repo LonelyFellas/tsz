@@ -2,6 +2,22 @@ import { defineWebMessages } from "../catalog";
 export const webTask = /* @__PURE__ */ defineWebMessages(
   "webTask",
   {
+    handwriting_spelling: ["手写拼写", "手寫拼寫", "Handwriting"],
+    read_chinese_handwrite_english: [
+      "看中文，手写英文答案",
+      "看中文，手寫英文答案",
+      "Read Chinese and handwrite the English answer"
+    ],
+    handwriting_is_a_separate_question_type: [
+      "手写拼写单独练习",
+      "手寫拼寫單獨練習",
+      "Handwriting is practised separately"
+    ],
+    handwriting_unavailable_select_other_type: [
+      "手写识别暂不可用，请切换题型。",
+      "手寫辨識暫不可用，請切換題型。",
+      "Handwriting recognition is unavailable. Choose another question type."
+    ],
     handwriting_board: ["手写白板", "手寫白板", "Handwriting board"],
     handwriting_use_keyboard: ["使用键盘", "使用鍵盤", "Use keyboard"],
     handwriting_use_ink: ["使用手写", "使用手寫", "Use handwriting"],

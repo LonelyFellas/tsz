@@ -8,11 +8,7 @@ it("accepts negotiated practice configuration features without requiring them fr
     validateRuntimeSchema("LearningCapabilities", {
       question_types: ["spelling_zh_to_en", "choice_zh_to_en"],
       choice_policies: ["strict_tiered_v1", "mixed_tiered_v1"],
-      practice_features: [
-        "mixed_types_v1",
-        "resume_wordlist_v1",
-        "spelling_handwriting_v1"
-      ],
+      practice_features: ["mixed_types_v1", "resume_wordlist_v1"],
       practice_modes: ["mastery_v1"]
     }).valid
   ).toBe(true);
@@ -56,7 +52,7 @@ it("choice capability is explicit and legacy spelling tasks remain valid", async
   expect(http.get).toHaveBeenCalledWith("/me/learning-capabilities", {
     headers: {
       "X-TSZ-Learning-Capabilities":
-        "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1,unified-spelling-v1"
+        "choice-v1,mastery-v1,wordlist-spelling-v1,strict-choice-v1,practice-config-v1,handwriting-v1"
     }
   });
   const task = {
