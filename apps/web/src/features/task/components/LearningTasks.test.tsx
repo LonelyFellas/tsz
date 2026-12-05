@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   questions: vi.fn(),
   answer: vi.fn(),
   recognizeHandwriting: vi.fn(),
+  capabilities: vi.fn(),
   audio: vi.fn(),
   list: vi.fn(),
   plansList: vi.fn(),
@@ -50,6 +51,7 @@ vi.mock("@/stores/user", () => ({
   )
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+import { HandwritingAnswerField } from "./HandwritingAnswerField";
 import { PlanCoverage } from "./PlanCoverage";
 import type { LearningPlan } from "@tsz/types";
 import {
@@ -98,6 +100,9 @@ beforeEach(() => {
     business_day: "2026-10-07"
   });
   mocks.run.mockResolvedValue(run);
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en"]
+  });
   mocks.questions.mockResolvedValue({
     items: [question],
     pagination: { total_pages: 1 }
@@ -510,6 +515,10 @@ it("a choice task falls back to spelling for a question without options", async 
   mocks.run.mockResolvedValue({ ...run, question_type: "choice_zh_to_en" });
   renderWithProviders(<LearningPractice id="run" />);
   const input = await screen.findByLabelText("英文拼写");
+  expect(screen.getByText("你的答案", { selector: "label" })).toHaveAttribute(
+    "for",
+    input.id
+  );
   expect(screen.getByRole("heading", { name: /苹果/ })).toBeInTheDocument();
   expect(screen.getByText(/已自动改为拼写练习/)).toBeInTheDocument();
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
@@ -521,6 +530,28 @@ it("a choice task falls back to spelling for a question without options", async 
     answer: "apple"
   });
 });
+it("keeps the keyboard answer when handwriting becomes available after typing starts", async () => {
+  mocks.run.mockResolvedValue({ ...run, question_type: "spelling_zh_to_en" });
+  let announce!: () => void;
+  mocks.capabilities.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        announce = () =>
+          resolve({ practice_features: ["spelling_handwriting_v1"] });
+      })
+  );
+  renderWithProviders(<LearningPractice id="run" />);
+  const input = await screen.findByLabelText("英文拼写");
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "apple" } });
+  await act(async () => announce());
+  expect(await screen.findByRole("button", { name: "使用手写" })).toBeEnabled();
+  expect(screen.getByLabelText("英文拼写")).toHaveValue("apple");
+  expect(
+    screen.queryByRole("img", { name: "手写白板" })
+  ).not.toBeInTheDocument();
+});
+
 it("a completed mixed batch keeps the spelling review entry available", async () => {
   mocks.run.mockResolvedValue({
     ...run,
@@ -668,6 +699,10 @@ it("renders meaning choices and submits the selected option ID", async () => {
     }
   };
   mocks.run.mockResolvedValue({ ...run, question_type: "choice_en_to_zh" });
+  mocks.capabilities.mockResolvedValue({
+    question_types: ["spelling_zh_to_en", "choice_en_to_zh"],
+    practice_features: ["spelling_handwriting_v1"]
+  });
   mocks.questions.mockResolvedValue({
     items: [item],
     pagination: { total_pages: 1 }
@@ -706,6 +741,9 @@ it("renders meaning choices and submits the selected option ID", async () => {
     within(option.closest("form")!).queryByText(/正式音频/)
   ).not.toBeInTheDocument();
   expect(screen.queryByLabelText("英文拼写")).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("img", { name: "手写白板" })
+  ).not.toBeInTheDocument();
   expect(
     screen.queryByText(/已自动改为拼写练习|正确答案：/)
   ).not.toBeInTheDocument();
@@ -1083,21 +1121,7 @@ it("迟到的旧语言写入错误不会覆盖新语言或重放请求", async (
   expect(start).toHaveBeenCalledTimes(1);
 });
 
-it("blocks submitting a previous answer while handwriting is being recognized again", async () => {
-  mocks.run.mockResolvedValue({
-    ...run,
-    question_type: "handwriting_zh_to_en",
-    practice_mode: "mastery_v1"
-  });
-  let finish!: (result: { text: string }) => void;
-  mocks.recognizeHandwriting
-    .mockResolvedValueOnce({ text: "aple" })
-    .mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        })
-    );
+it("finishes the active stroke before falling back to keyboard when recognition is disabled", () => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -1109,59 +1133,176 @@ it("blocks submitting a previous answer while handwriting is being recognized ag
     .spyOn(HTMLCanvasElement.prototype, "getContext")
     .mockReturnValue(null);
   try {
-    renderWithProviders(<LearningPractice id="run" />);
-    const canvas = (await screen.findByRole("img", {
+    const tree = (handwritingAvailable: boolean) => (
+      <HandwritingAnswerField
+        runId="run"
+        questionId="q1"
+        value=""
+        disabled={false}
+        handwritingAvailable={handwritingAvailable}
+        onChange={vi.fn()}
+        onRecognitionChange={vi.fn()}
+      />
+    );
+    const view = renderWithProviders(tree(true));
+    const canvas = screen.getByRole("img", {
       name: "手写白板"
-    })) as HTMLCanvasElement;
+    }) as HTMLCanvasElement;
     vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(
       new DOMRect(0, 0, 400, 200)
     );
     canvas.setPointerCapture = vi.fn();
-    const point = (type: string, clientX: number, clientY: number) => {
-      const event = new MouseEvent(type, {
-        bubbles: true,
-        cancelable: true,
-        clientX,
-        clientY
-      });
-      Object.defineProperty(event, "pointerId", { value: 1 });
-      fireEvent(canvas, event);
-    };
-    point("pointerdown", 10, 10);
-    point("pointerup", 24, 28);
-
-    const recognize = screen.getByRole("button", { name: "识别笔迹" });
-    const submit = screen.getByRole("button", {
-      name: "提交答案"
-    }) as HTMLButtonElement;
-    fireEvent.click(recognize);
-    await screen.findByDisplayValue("aple");
-    expect(submit).toBeEnabled();
-
-    fireEvent.click(recognize);
-    expect(submit).toBeDisabled();
-    expect(screen.getByRole("button", { name: "不确定" })).toBeDisabled();
-    fireEvent.submit(submit.form!);
-    expect(mocks.answer).not.toHaveBeenCalled();
-
-    await act(async () => finish({ text: "apple" }));
-    expect(screen.getByDisplayValue("apple")).toBeInTheDocument();
-    expect(submit).toBeEnabled();
-
-    mocks.recognizeHandwriting.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        })
-    );
-    fireEvent.click(recognize);
-    expect(submit).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "使用键盘" }));
-    await act(async () => finish({ text: "late result" }));
-    expect(screen.getByDisplayValue("apple")).toBeInTheDocument();
-    expect(submit).toBeEnabled();
+    const event = new MouseEvent("pointerdown", {
+      bubbles: true,
+      cancelable: true,
+      clientX: 10,
+      clientY: 10
+    });
+    Object.defineProperty(event, "pointerId", { value: 1 });
+    fireEvent(canvas, event);
+    view.rerender(tree(false));
+    expect(canvas).toBeInTheDocument();
+    const end = new MouseEvent("pointerup", {
+      bubbles: true,
+      clientX: 20,
+      clientY: 20
+    });
+    Object.defineProperty(end, "pointerId", { value: 1 });
+    fireEvent(canvas, end);
+    expect(screen.getByLabelText("英文拼写")).toBeEnabled();
+    expect(canvas).not.toBeInTheDocument();
   } finally {
     getContext.mockRestore();
     vi.unstubAllGlobals();
   }
 });
+
+it("suppresses the handwriting board context menu without blocking the answer input menu", async () => {
+  mocks.run.mockResolvedValue({
+    ...run,
+    question_type: "handwriting_zh_to_en"
+  });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    }
+  );
+  try {
+    renderWithProviders(<LearningPractice id="run" />);
+    const board = await screen.findByRole("img", { name: "手写白板" });
+    expect(fireEvent.contextMenu(board)).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "使用键盘" }));
+    expect(fireEvent.contextMenu(screen.getByLabelText("英文拼写"))).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([
+  "handwriting_zh_to_en",
+  "spelling_zh_to_en",
+  "choice_zh_to_en",
+  "choice_en_to_zh"
+] as const)(
+  "allows handwriting on a spelling question in a %s run without submitting a stale answer",
+  async (questionType) => {
+    if (questionType !== "handwriting_zh_to_en") {
+      mocks.capabilities.mockResolvedValue({
+        question_types: ["spelling_zh_to_en", "choice_zh_to_en"],
+        practice_features: ["spelling_handwriting_v1"]
+      });
+    }
+    mocks.run.mockResolvedValue({
+      ...run,
+      question_type: questionType,
+      practice_mode: "mastery_v1"
+    });
+    let finish!: (result: { text: string }) => void;
+    mocks.recognizeHandwriting
+      .mockResolvedValueOnce({ text: "aple" })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          })
+      );
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      }
+    );
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockReturnValue(null);
+    try {
+      renderWithProviders(<LearningPractice id="run" />);
+      const canvas = (await screen.findByRole("img", {
+        name: "手写白板"
+      })) as HTMLCanvasElement;
+      expect(
+        screen.getByRole("link", { name: "退出练习" })
+      ).toBeInTheDocument();
+      expect(
+        within(canvas.closest("form")!).getByRole("heading", { name: /苹果/ })
+      ).toBeInTheDocument();
+      expect(
+        within(canvas.closest("form")!).getByText("你的答案")
+      ).toBeInTheDocument();
+      vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(0, 0, 400, 200)
+      );
+      canvas.setPointerCapture = vi.fn();
+      const point = (type: string, clientX: number, clientY: number) => {
+        const event = new MouseEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          clientX,
+          clientY
+        });
+        Object.defineProperty(event, "pointerId", { value: 1 });
+        fireEvent(canvas, event);
+      };
+      point("pointerdown", 10, 10);
+      point("pointerup", 24, 28);
+
+      const recognize = screen.getByRole("button", { name: "识别笔迹" });
+      const submit = screen.getByRole("button", {
+        name: "提交答案"
+      }) as HTMLButtonElement;
+      fireEvent.click(recognize);
+      await screen.findByDisplayValue("aple");
+      expect(submit).toBeEnabled();
+
+      fireEvent.click(recognize);
+      expect(submit).toBeDisabled();
+      expect(screen.getByRole("button", { name: "不确定" })).toBeDisabled();
+      fireEvent.submit(submit.form!);
+      expect(mocks.answer).not.toHaveBeenCalled();
+
+      await act(async () => finish({ text: "apple" }));
+      expect(screen.getByDisplayValue("apple")).toBeInTheDocument();
+      expect(submit).toBeEnabled();
+
+      mocks.recognizeHandwriting.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          })
+      );
+      fireEvent.click(recognize);
+      expect(submit).toBeDisabled();
+      fireEvent.click(screen.getByRole("button", { name: "使用键盘" }));
+      await act(async () => finish({ text: "late result" }));
+      expect(screen.getByDisplayValue("apple")).toBeInTheDocument();
+      expect(submit).toBeEnabled();
+    } finally {
+      getContext.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  }
+);

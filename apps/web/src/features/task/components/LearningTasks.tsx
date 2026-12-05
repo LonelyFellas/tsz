@@ -18,7 +18,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight, X } from "lucide-react";
-import { Button, Input } from "@tsz/ui/components";
+import { Button } from "@tsz/ui/components";
 import {
   ClientResponseError,
   RequestTimeoutError,
@@ -60,12 +60,6 @@ const hintText = "text-sm leading-6 text-foreground-muted";
 const retryLink =
   "ml-1 font-medium text-primary underline-offset-4 hover:underline";
 function questionTypeLabel(type?: string, types?: LearningQuestionType[]) {
-  if (
-    type === "handwriting_zh_to_en" ||
-    types?.includes("handwriting_zh_to_en")
-  ) {
-    return localText(webTask, "webTask:handwriting_spelling");
-  }
   if (type === "choice_en_to_zh" || types?.includes("choice_en_to_zh")) {
     return localText(
       webTask,
@@ -762,6 +756,11 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     refetchOnWindowFocus: "always",
     queryFn: ({ signal }) => api.learning.run(id, { signal })
   });
+  const capabilities = useQuery({
+    queryKey: ["learning", userId, "capabilities"],
+    queryFn: ({ signal }) => api.learning.capabilities({ signal }),
+    retry: false
+  });
   const qs = useQuery({
     queryKey: ["learning", userId, "questions", id, page],
     refetchOnMount: "always",
@@ -925,6 +924,12 @@ function Practice({ userId, id }: { userId: string; id: string }) {
   const choiceTask =
     r.question_type === "choice_en_to_zh" ||
     r.question_type === "choice_zh_to_en";
+  const handwritingAvailable =
+    r.question_type === "handwriting_zh_to_en" ||
+    ((choiceTask || r.question_type === "spelling_zh_to_en") &&
+      capabilities.data?.practice_features?.includes(
+        "spelling_handwriting_v1"
+      ) === true);
   const includesSpelling =
     !choiceTask ||
     plan.data?.question_types?.includes("spelling_zh_to_en") === true ||
@@ -1128,42 +1133,19 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                       setDraft({ questionId: next.id, value })
                     }
                   />
-                ) : r.question_type === "handwriting_zh_to_en" ? (
+                ) : (
                   <HandwritingAnswerField
                     key={next.id}
                     runId={id}
                     questionId={next.id}
                     onRecognitionChange={onRecognitionChange}
+                    handwritingAvailable={handwritingAvailable}
                     value={answer}
                     disabled={busy || uncertain}
                     onChange={(value) =>
                       setDraft({ questionId: next.id, value })
                     }
                   />
-                ) : (
-                  <div className="space-y-3">
-                    <label
-                      htmlFor="practice-spelling-answer"
-                      className="block px-1 text-sm font-medium text-foreground-muted"
-                    >
-                      {uiText("webTask:practice_answer")}
-                    </label>
-                    <Input
-                      id="practice-spelling-answer"
-                      className="font-[family-name:var(--tsz-font-words)] min-h-20 rounded-2xl px-4 text-lg sm:px-6 sm:text-2xl"
-                      aria-label={uiText("webTask:english_spelling")}
-                      placeholder={uiText("webTask:enter_the_english_spelling")}
-                      autoComplete="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      maxLength={200}
-                      value={answer}
-                      disabled={busy || uncertain}
-                      onChange={(e) =>
-                        setDraft({ questionId: next.id, value: e.target.value })
-                      }
-                    />
-                  </div>
                 )}
                 {!uncertain && (
                   <div className="flex flex-wrap justify-end gap-2 border-t border-border/60 pt-4 sm:pt-5">
