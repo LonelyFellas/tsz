@@ -515,6 +515,10 @@ it("a choice task falls back to spelling for a question without options", async 
   mocks.run.mockResolvedValue({ ...run, question_type: "choice_zh_to_en" });
   renderWithProviders(<LearningPractice id="run" />);
   const input = await screen.findByLabelText("英文拼写");
+  expect(screen.getByText("你的答案", { selector: "label" })).toHaveAttribute(
+    "for",
+    input.id
+  );
   expect(screen.getByRole("heading", { name: /苹果/ })).toBeInTheDocument();
   expect(screen.getByText(/已自动改为拼写练习/)).toBeInTheDocument();
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();

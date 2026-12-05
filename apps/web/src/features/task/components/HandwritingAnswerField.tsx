@@ -233,9 +233,18 @@ export function HandwritingAnswerField({
   return (
     <div className="grid w-full gap-3">
       <div className="flex select-none flex-wrap items-center justify-between gap-2 [-webkit-touch-callout:none]">
-        <span className="px-1 text-sm font-medium text-foreground-muted">
-          {text("webTask:practice_answer")}
-        </span>
+        {hasHandwriting ? (
+          <span className="px-1 text-sm font-medium text-foreground-muted">
+            {text("webTask:practice_answer")}
+          </span>
+        ) : (
+          <label
+            htmlFor={answerId}
+            className="px-1 text-sm font-medium text-foreground-muted"
+          >
+            {text("webTask:practice_answer")}
+          </label>
+        )}
         {hasHandwriting && (
           <Button
             type="button"
@@ -331,18 +340,20 @@ export function HandwritingAnswerField({
       )}
       {showInput && (
         <div className="grid gap-2">
-          <label
-            htmlFor={answerId}
-            className={hasHandwriting ? "text-sm font-medium" : "sr-only"}
-          >
-            {text(
-              showResult
-                ? "webTask:handwriting_result"
-                : "webTask:english_spelling"
-            )}
-          </label>
+          {hasHandwriting && (
+            <label htmlFor={answerId} className="text-sm font-medium">
+              {text(
+                showResult
+                  ? "webTask:handwriting_result"
+                  : "webTask:english_spelling"
+              )}
+            </label>
+          )}
           <Input
             id={answerId}
+            aria-label={
+              hasHandwriting ? undefined : text("webTask:english_spelling")
+            }
             className={
               !showBoard
                 ? "font-[family-name:var(--tsz-font-words)] min-h-20 rounded-2xl px-4 text-lg sm:px-6 sm:text-2xl"
