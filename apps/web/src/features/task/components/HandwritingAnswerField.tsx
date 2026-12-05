@@ -46,6 +46,7 @@ export function HandwritingAnswerField({
   questionId,
   value,
   disabled,
+  handwritingAvailable,
   onChange,
   onRecognitionChange
 }: {
@@ -53,6 +54,7 @@ export function HandwritingAnswerField({
   questionId: string;
   value: string;
   disabled: boolean;
+  handwritingAvailable: boolean;
   onChange: (answer: string) => void;
   onRecognitionChange: (questionId: string, pending: boolean) => void;
 }) {
@@ -64,6 +66,7 @@ export function HandwritingAnswerField({
   const aspect = useRef(1);
   const request = useRef<AbortController | null>(null);
   const [keyMode, setKeyMode] = useState(false);
+  const showBoard = handwritingAvailable && !keyMode;
   const [ink, setInk] = useState(false);
   const [canRecognize, setCanRecognize] = useState(false);
   const [drawing, setDrawing] = useState(false);
@@ -81,6 +84,7 @@ export function HandwritingAnswerField({
     [onRecognitionChange, questionId]
   );
   useEffect(() => {
+    if (!showBoard) return;
     const canvas = board.current;
     if (!canvas) return;
     const resize = () => {
@@ -95,7 +99,7 @@ export function HandwritingAnswerField({
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [keyMode]);
+  }, [showBoard]);
 
   function redraw() {
     if (!board.current) return;
@@ -222,34 +226,38 @@ export function HandwritingAnswerField({
     }
   }
 
-  const showInput = keyMode || recognized || Boolean(value);
+  const showInput = !showBoard || recognized || Boolean(value);
+  const showResult = showBoard && recognized;
   return (
     <div className="mx-auto grid w-full max-w-xl gap-3 text-left">
-      <div className="flex items-center justify-between gap-3">
-        {!keyMode && (
-          <span className="text-sm font-medium">
-            {text("webTask:handwriting_board")}
-          </span>
-        )}
-        <Button
-          type="button"
-          variant="outline"
-          className="ml-auto"
-          disabled={disabled || drawing}
-          onClick={switchMode}
-        >
-          {text(
-            keyMode
-              ? "webTask:handwriting_use_ink"
-              : "webTask:handwriting_use_keyboard"
+      {handwritingAvailable && (
+        <div className="flex select-none items-center justify-between gap-3 [-webkit-touch-callout:none]">
+          {showBoard && (
+            <span className="text-sm font-medium">
+              {text("webTask:handwriting_board")}
+            </span>
           )}
-        </Button>
-      </div>
-      {!keyMode && (
+          <Button
+            type="button"
+            variant="outline"
+            className="ml-auto"
+            disabled={disabled || drawing}
+            onClick={switchMode}
+          >
+            {text(
+              showBoard
+                ? "webTask:handwriting_use_keyboard"
+                : "webTask:handwriting_use_ink"
+            )}
+          </Button>
+        </div>
+      )}
+      {showBoard && (
         <>
           <div
-            className="relative overflow-hidden rounded-2xl border border-border bg-surface"
+            className="relative touch-none select-none overflow-hidden rounded-2xl border border-border bg-surface [-webkit-touch-callout:none]"
             aria-busy={loading}
+            onContextMenu={(event) => event.preventDefault()}
           >
             <div
               aria-hidden="true"
@@ -270,7 +278,7 @@ export function HandwritingAnswerField({
           <p className="text-xs text-foreground-muted">
             {text("webTask:handwriting_cloud")}
           </p>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex select-none flex-wrap items-center gap-2 [-webkit-touch-callout:none]">
             <Button
               type="button"
               variant="ghost"
@@ -314,21 +322,33 @@ export function HandwritingAnswerField({
       )}
       {showInput && (
         <div className="grid gap-2">
-          <label htmlFor={answerId} className="text-sm font-medium">
+          <label
+            htmlFor={answerId}
+            className={handwritingAvailable ? "text-sm font-medium" : "sr-only"}
+          >
             {text(
-              keyMode
-                ? "webTask:english_spelling"
-                : "webTask:handwriting_result"
+              showResult
+                ? "webTask:handwriting_result"
+                : "webTask:english_spelling"
             )}
           </label>
           <Input
             id={answerId}
+            className={
+              handwritingAvailable
+                ? undefined
+                : "mx-auto min-h-14 max-w-md px-6 text-center text-xl font-medium tracking-wide placeholder:text-base placeholder:font-normal placeholder:tracking-normal"
+            }
+            placeholder={
+              showBoard ? undefined : text("webTask:enter_the_english_spelling")
+            }
             value={value}
+            onFocus={() => {
+              if (!handwritingAvailable) setKeyMode(true);
+            }}
             onChange={(event) => onChange(event.target.value)}
             disabled={disabled || loading || drawing}
-            aria-describedby={
-              !keyMode && recognized ? `${answerId}-hint` : undefined
-            }
+            aria-describedby={showResult ? `${answerId}-hint` : undefined}
             autoCapitalize="none"
             autoComplete="off"
             autoCorrect="off"
@@ -336,7 +356,7 @@ export function HandwritingAnswerField({
             maxLength={200}
             type="text"
           />
-          {!keyMode && (
+          {showResult && (
             <p
               id={`${answerId}-hint`}
               className="text-xs text-foreground-muted"

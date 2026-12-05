@@ -8,7 +8,11 @@ it("accepts negotiated practice configuration features without requiring them fr
     validateRuntimeSchema("LearningCapabilities", {
       question_types: ["spelling_zh_to_en", "choice_zh_to_en"],
       choice_policies: ["strict_tiered_v1", "mixed_tiered_v1"],
-      practice_features: ["mixed_types_v1", "resume_wordlist_v1"],
+      practice_features: [
+        "mixed_types_v1",
+        "resume_wordlist_v1",
+        "spelling_handwriting_v1"
+      ],
       practice_modes: ["mastery_v1"]
     }).valid
   ).toBe(true);
