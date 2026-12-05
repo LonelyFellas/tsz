@@ -27,7 +27,7 @@ export interface TokenManager {
   canRestoreSession: () => boolean;
   scheduleRefresh: (expiresIn: number) => void;
   refreshTokens: () => Promise<string>;
-  redirectToLogin: () => void;
+  redirectToLogin: (allowReauthentication?: boolean) => void;
 }
 
 export interface TokenManagerOptions {
@@ -36,6 +36,7 @@ export interface TokenManagerOptions {
   loginPath?: string;
   onRefreshError?: (error: unknown | null) => void;
   onSessionChanged?: () => void;
+  onReauthenticationRequired?: () => boolean;
 }
 
 // 这里只比较身份以阻止跨账号重放；令牌签名与访问权限仍由服务端验证。
@@ -59,7 +60,8 @@ export function createTokenManager({
   getInterfaceLocale,
   loginPath = "/login",
   onRefreshError,
-  onSessionChanged
+  onSessionChanged,
+  onReauthenticationRequired
 }: TokenManagerOptions): TokenManager {
   let accessToken: string | null = null;
   let refreshTimer: ReturnType<typeof setTimeout> | null = null;
@@ -234,9 +236,10 @@ export function createTokenManager({
     }
   }
 
-  function invalidateSession() {
+  function invalidateSession(allowReauthentication = false) {
     markLoggedOut(true);
     setAccessToken(null);
+    if (allowReauthentication && onReauthenticationRequired?.()) return;
     onSessionChanged?.();
     if (typeof window !== "undefined") window.location.href = loginPath;
   }
@@ -252,7 +255,7 @@ export function createTokenManager({
     if (stamp === sessionStamp) return;
     sessionStamp = stamp;
     rememberSessionStamp();
-    invalidateSession();
+    invalidateSession(stamp?.startsWith("login:"));
     throw new SessionChangedError();
   }
 
@@ -299,8 +302,9 @@ export function createTokenManager({
     onRefreshError?.(null);
   }
 
-  function redirectToLogin() {
+  function redirectToLogin(allowReauthentication = true) {
     setAccessToken(null);
+    if (allowReauthentication && onReauthenticationRequired?.()) return;
     if (typeof window !== "undefined") window.location.href = loginPath;
   }
 
@@ -426,7 +430,7 @@ export function createTokenManager({
           identity !== null &&
           identity !== tokenIdentity(data.access_token)
         ) {
-          invalidateSession();
+          invalidateSession(true);
           throw new SessionChangedError();
         }
         accessToken = data.access_token;

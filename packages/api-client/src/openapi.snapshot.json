@@ -1,7 +1,7 @@
 {
   "_note": "AUTO-GENERATED from backend docs/openapi.json via `pnpm --filter @tsz/api-client sync:openapi`. 勿手改。",
-  "_source": "/Users/darwish/.codex/worktrees/forms-publication-audio/tsz-rust/docs/openapi.json",
-  "_generatedAt": "2026-12-04T14:06:00.753Z",
+  "_source": "/Users/darwish/.codex/worktrees/admin-overnight-idle/tsz-rust/docs/openapi.json",
+  "_generatedAt": "2026-12-05T05:28:33.160Z",
   "paths": {
     "/admin/admins": ["get", "post"],
     "/admin/admins/create-code": ["post"],
@@ -13,6 +13,7 @@
     "/admin/ai-ledger": ["get"],
     "/admin/ai-ledger/cost-overview": ["get"],
     "/admin/ai-ledger/costs": ["get"],
+    "/admin/auth/activity": ["post"],
     "/admin/auth/change-password": ["post"],
     "/admin/auth/login": ["post"],
     "/admin/auth/login-code": ["post"],

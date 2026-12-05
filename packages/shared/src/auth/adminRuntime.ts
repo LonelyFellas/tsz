@@ -37,6 +37,7 @@ export interface AdminAuthRuntimeOptions {
   loginPath?: string;
   /** 待改密（403 code:must_change_password）时整页跳转的改密页路径。默认 /change-password。 */
   changePasswordPath?: string;
+  reauthenticateInPlace?: boolean;
 }
 
 /**
@@ -69,6 +70,7 @@ export function createAdminAuthRuntime({
   getTestResourceRun,
   getInterfaceLocale,
   loginPath,
+  reauthenticateInPlace,
   changePasswordPath = "/change-password"
 }: AdminAuthRuntimeOptions): AdminAuthRuntime {
   const store = createAdminAuthStore();
@@ -76,11 +78,17 @@ export function createAdminAuthRuntime({
     store.getState().setProfile(null);
     store.setState({ hydrated: true, connectionError: false });
   };
+  const requireReauthentication = () => {
+    if (!reauthenticateInPlace || !store.getState().profile) return false;
+    store.setState({ reauthenticationRequired: true, connectionError: false });
+    return true;
+  };
   const tokens = createTokenManager({
     baseUrl,
     getInterfaceLocale,
     loginPath,
     onSessionChanged: clearProfile,
+    onReauthenticationRequired: requireReauthentication,
     onRefreshError: (error) => {
       store.setState({
         refreshUnconfirmed: error instanceof RefreshUnconfirmedError
@@ -101,14 +109,22 @@ export function createAdminAuthRuntime({
     getInterfaceLocale,
     getToken: tokens.getToken,
     // 刷新与当前设备登出依赖 Cookie，需要独立于 Bearer 刷新发送。
-    getTokenForRequest: (path) =>
-      path === "/auth/refresh" || path === "/auth/logout"
+    getTokenForRequest: (path) => {
+      if (
+        store.getState().reauthenticationRequired &&
+        path !== "/profile" &&
+        !path.startsWith("/auth/")
+      )
+        return undefined;
+      return path === "/auth/refresh" || path === "/auth/logout"
         ? tokens.getToken()
-        : tokens.getTokenForRequest(),
+        : tokens.getTokenForRequest();
+    },
     getSessionGeneration: tokens.getSessionGeneration,
     onRefresh: tokens.refreshTokens,
     onSessionExpired: () => {
-      store.getState().setProfile(null);
+      if (!reauthenticateInPlace || !store.getState().profile)
+        store.getState().setProfile(null);
       tokens.redirectToLogin();
     },
     onForbidden: (code, path) => {
@@ -117,7 +133,7 @@ export function createAdminAuthRuntime({
         redirectToChangePassword(code, changePasswordPath);
       } else if (code === "account_disabled") {
         store.getState().setProfile(null);
-        tokens.redirectToLogin();
+        tokens.redirectToLogin(false);
       } else if (path !== "/profile" && tokens.getToken()) {
         if (loadingProfile === tokens.getSessionGeneration())
           profileDirty = true;
@@ -125,7 +141,11 @@ export function createAdminAuthRuntime({
       }
     }
   });
-  const api = createAdminEndpoints(http, tokens.getSessionGeneration);
+  const api = createAdminEndpoints(
+    http,
+    tokens.getSessionGeneration,
+    reauthenticateInPlace ? { "X-Admin-Session-Activity": "v1" } : undefined
+  );
   const readProfile = api.profile;
   api.profile = async () => {
     const generation = tokens.getSessionGeneration();
@@ -134,7 +154,8 @@ export function createAdminAuthRuntime({
     } catch (error) {
       if (
         error instanceof InvalidAdminProfileResponseError &&
-        generation === tokens.getSessionGeneration()
+        generation === tokens.getSessionGeneration() &&
+        !store.getState().reauthenticationRequired
       ) {
         store.setState({
           profile: null,
@@ -185,12 +206,14 @@ export function createAdminAuthRuntime({
         !isLoginPath(window.location.pathname, loginPath ?? "/login")
       )
         tokens.redirectToLogin();
-    }
+    },
+    requireReauthentication
   );
 
   let pendingProfile:
     { generation: number; promise: Promise<void> } | undefined;
   function refreshProfile(): Promise<void> {
+    if (store.getState().reauthenticationRequired) return Promise.resolve();
     const generation = tokens.getSessionGeneration();
     if (pendingProfile?.generation === generation)
       return pendingProfile.promise;

@@ -133,6 +133,56 @@ describe("createAdminAuthRuntime · 401 拦截器与 realm 隔离", () => {
     rt.tokens.setAccessToken(null); // 清排期定时器
   });
 
+  it("续期明确被拒绝时锁住后台，保留原账号供原地重新登录", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        resp(
+          401,
+          problem(401, "invalid_token", "Invalid token", "invalid token")
+        )
+      )
+      .mockResolvedValueOnce(
+        resp(
+          401,
+          problem(401, "invalid_token", "Invalid token", "invalid token")
+        )
+      );
+    const rt = createAdminAuthRuntime({
+      baseUrl: "/api/v1/admin",
+      reauthenticateInPlace: true
+    });
+    const profile = {
+      ...PROFILE_BODY,
+      role: "admin" as const,
+      preferences: { dialect: "uk" as const }
+    };
+    rt.tokens.setAccessToken("at-1");
+    rt.store.getState().setProfile(profile);
+    await expect(rt.api.profile()).rejects.toMatchObject({ status: 401 });
+    await rt.restoreSession();
+    expect(rt.tokens.getToken()).toBeUndefined();
+    expect(rt.store.getState()).toMatchObject({
+      reauthenticationRequired: true,
+      profile
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("只有支持原地重新登录的 Admin 客户端声明会话活动能力", async () => {
+    for (const reauthenticateInPlace of [false, true]) {
+      fetchMock.mockResolvedValueOnce(resp(200, {}));
+      const rt = createAdminAuthRuntime({
+        baseUrl: "/api/v1/admin",
+        reauthenticateInPlace
+      });
+      await rt.api.auth.login("13800138000", "test-password", "123456");
+      const request = fetchMock.mock.calls.at(-1)?.[1] as RequestInit;
+      expect(new Headers(request.headers).get("X-Admin-Session-Activity")).toBe(
+        reauthenticateInPlace ? "v1" : null
+      );
+    }
+  });
+
   it("并发请求同时 401 → 只触发一次 refresh（single-flight，防 refresh token 互相转旋失效）", async () => {
     fetchMock
       .mockResolvedValueOnce(

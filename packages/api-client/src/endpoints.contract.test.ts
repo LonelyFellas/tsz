@@ -850,7 +850,7 @@ describe("api-client 契约:前端端点 vs 后端 openapi 快照", () => {
     // canary：把生成输入（后端 docs/openapi.json 的 sha256）钉成常量，后端 spec 变了就必须重新
     // sync 并显式改这里。每次契约同步后记得同步该值。
     expect(runtimeSchemaBundle._source_sha256).toBe(
-      "3e0abfc995d358ab03e06a0830e089ea9473595ddee1748acc0c26db3dbc581e"
+      "28756f43ed84a21e5944c78f5ce6317679d1d575d27c5297e3010bffe22c6df4"
     );
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3");
     expect(runtimeSchemaBundle.roots).toContain("AdminWordV3Envelope");
@@ -2328,4 +2328,11 @@ describe("consumer release inventories", () => {
       expect(components).toHaveProperty(["#/components/schemas/" + name]);
     }
   });
+});
+
+it("Admin 活动上报在 OpenAPI 登记，发布兼容检查允许旧后端暂缺此接口", () => {
+  expect(specPaths["/admin/auth/activity"]).toEqual(["post"]);
+  expect(adminContract.operations).not.toHaveProperty(
+    "post /api/v1/admin/auth/activity"
+  );
 });

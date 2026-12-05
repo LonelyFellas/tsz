@@ -7,7 +7,8 @@ export function createSessionRestore<T>(
   apply: (session: T) => void,
   absent: () => void,
   failed: () => void,
-  expired?: () => void
+  expired?: () => void,
+  onReauthenticationRequired?: () => boolean
 ): () => Promise<void> {
   let pending: { generation: number; promise: Promise<void> } | undefined;
   return () => {
@@ -32,6 +33,7 @@ export function createSessionRestore<T>(
           return;
         if (error instanceof HttpError && error.status === 401) {
           tokens.setAccessToken(null);
+          if (onReauthenticationRequired?.()) return;
           absent();
           expired?.();
           return;
