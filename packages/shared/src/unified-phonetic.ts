@@ -273,6 +273,7 @@ function convertDictionary(
       }
     }
     if (target === "actual") {
+      value = value.replaceAll("tn", "tən");
       // The dictionary may omit the onset boundary before the space stem.
       if (word === "workspace")
         value = value.replace(/^([ˈˌ]?w(?:ɜːr?|ɜr|ər)k)sp(eɪs)$/u, "$1sb$2");
@@ -288,7 +289,7 @@ function convertDictionary(
         if (word === "city" && value === "ˈsɪtɪ") value = "ˈsɪdɪ";
         if (
           style === "weak" &&
-          ((word === "button" && value === "ˈbʌtən") ||
+          ((word === "button" && value === "ˈbʌtən" && !phone.includes("tn")) ||
             (word === "italy" && value === "ˈɪtəlɪ"))
         ) {
           value = value.replace("t", "ʔ");
@@ -330,7 +331,9 @@ export function convertDictionaryToUnified(
   // Optional glides share the save limit for the entire reading, including spaces.
   let remainingGlides =
     MAX_PHONETIC_CODEPOINTS - Array.from(result.value).length;
-  if (remainingGlides <= 0) return result;
+  if (remainingGlides < 0)
+    return { ok: false, message: "单词实际音标最多 200 个字符。" };
+  if (remainingGlides === 0) return result;
   const value = result.value.replace(
     /(?:ɪ|iː|ʊ|uː?|ɔː)(?=[.ˈˌ]*[aɑæʌɔəɛeɪɒʊuioɜɚɝ])/gu,
     (vowel) => {
