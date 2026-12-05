@@ -2,7 +2,10 @@ import type { CoinEntryPage } from "./coins";
 type PaginationMeta = CoinEntryPage["pagination"];
 export type LearningTaskType = "daily" | "longterm";
 export type LearningQuestionType =
-  "spelling_zh_to_en" | "choice_zh_to_en" | "handwriting_zh_to_en";
+  | "spelling_zh_to_en"
+  | "choice_zh_to_en"
+  | "choice_en_to_zh"
+  | "handwriting_zh_to_en";
 export interface RecognizeHandwriting {
   strokes: { x: number; y: number; t: number }[][];
 }
@@ -106,6 +109,10 @@ export interface LearningQuestion {
   content_available: boolean;
   prompt: { definition: string; part_of_speech: string } | null;
   options?: { option_id: string; spelling: string }[];
+  meaning_choice?: {
+    spelling: string;
+    options: { option_id: string; definition: string }[];
+  };
   feedback: {
     answer_id: string;
     submitted_answer: string;

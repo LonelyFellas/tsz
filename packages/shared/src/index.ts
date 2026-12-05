@@ -5,6 +5,7 @@ export { wordlistAudioWord } from "./wordlist-audio";
 export * from "./query";
 export * from "./validate";
 export { readTestResourceRun } from "./test-resources";
+export { randomUuid } from "./random-uuid";
 export * from "./pronunciation-synthesis";
 export * from "./form-contents";
 export { convertDictionaryToUnified } from "./unified-phonetic";

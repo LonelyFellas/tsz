@@ -199,6 +199,27 @@ describe("createTokenManager", () => {
     expect(tm.canRestoreSession()).toBe(false);
   });
 
+  it("局域网 HTTP 缺少 randomUUID 时仍能发送刷新请求并识别未登录", async () => {
+    vi.stubGlobal("crypto", {
+      getRandomValues: crypto.getRandomValues.bind(crypto)
+    });
+    const fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(null, { status: 401 }));
+    const tm = createTokenManager({ baseUrl: "/api/v1" });
+
+    await expect(tm.refreshTokens()).rejects.toMatchObject({ status: 401 });
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      "/api/v1/auth/refresh",
+      expect.objectContaining({ method: "POST" })
+    );
+    expect(
+      new Headers(fetch.mock.calls[0]?.[1]?.headers).get("X-Refresh-Request-Id")
+    ).toMatch(
+      /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/
+    );
+  });
+
   it("跨页退出后的新页面也禁止旧 Cookie 恢复，显式登录才解除", async () => {
     vi.useFakeTimers();
     const values = new Map<string, string>();

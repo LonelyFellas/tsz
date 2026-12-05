@@ -1,4 +1,6 @@
 "use client";
+
+import { randomUuid } from "@tsz/shared";
 import { EmptyState } from "@tsz/ui/components/empty-state";
 import { localText, type WebNotice, webErrorText } from "@/i18n/catalog";
 import { useWebLocale, useWebText } from "@/i18n/client";
@@ -15,7 +17,8 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
+import { Button, Input } from "@tsz/ui/components";
 import {
   ClientResponseError,
   RequestTimeoutError,
@@ -62,6 +65,14 @@ function questionTypeLabel(type?: string, types?: LearningQuestionType[]) {
     types?.includes("handwriting_zh_to_en")
   ) {
     return localText(webTask, "webTask:handwriting_spelling");
+  }
+  if (type === "choice_en_to_zh" || types?.includes("choice_en_to_zh")) {
+    return localText(
+      webTask,
+      types?.includes("spelling_zh_to_en")
+        ? "webTask:english_meaning_choice_and_spelling"
+        : "webTask:english_meaning_choice"
+    );
   }
   if (types?.includes("choice_zh_to_en") && types.includes("spelling_zh_to_en"))
     return localText(
@@ -387,7 +398,7 @@ function TaskDetail({ userId, id }: { userId: string; id: string }) {
     setError("");
     try {
       intent.current ??= {
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: randomUuid(),
         expected_revision: q.data.task.revision,
         after_run_id: after
       };
@@ -805,6 +816,10 @@ function Practice({ userId, id }: { userId: string; id: string }) {
     }
   }
   const next = qs.data?.items.find((q) => !q.answered && q.content_available);
+  const focused = run.data?.state === "active" && !!next;
+  useEffect(() => {
+    if (focused && window.scrollY > 0) window.scrollTo(0, 0);
+  }, [focused]);
   const pendingAccepted =
     !!pending &&
     !!qs.data?.items.some((q) => q.id === pending.question_id && q.answered);
@@ -834,7 +849,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
         ? pending
         : next
           ? {
-              idempotency_key: crypto.randomUUID(),
+              idempotency_key: randomUuid(),
               question_id: next.id,
               answer: submittedValue
             }
@@ -898,149 +913,211 @@ function Practice({ userId, id }: { userId: string; id: string }) {
       </PageShell>
     );
   const r = run.data;
-  const choice = !!next?.options;
-  const choiceTask = r.question_type === "choice_zh_to_en";
+  const meaningChoice = next?.meaning_choice;
+  const taskHref = `/student/tasks/${r.task_id}`;
+  const accent = r.settings.english_variant === "AmE" ? "us" : "uk";
+  const deadline =
+    r.expires_at &&
+    new Date(r.expires_at).toLocaleString(locale, {
+      timeZone: "Asia/Shanghai"
+    });
+  const choice = !!(meaningChoice || next?.options);
+  const choiceTask =
+    r.question_type === "choice_en_to_zh" ||
+    r.question_type === "choice_zh_to_en";
   const includesSpelling =
     !choiceTask ||
     plan.data?.question_types?.includes("spelling_zh_to_en") === true ||
-    qs.data.items.some((q) => q.answered && q.content_available && !q.options);
+    qs.data.items.some(
+      (q) =>
+        q.answered && q.content_available && !q.options && !q.meaning_choice
+    );
   const records = qs.data.items.filter(
     (q) => q.answered || !q.content_available
   );
   return (
-    <PageShell>
-      <PageHeader
-        back={{
-          href: `/student/tasks/${r.task_id}`,
-          label:
-            r.state === "invalidated"
-              ? uiText("webTask:back_to_task_to_restart")
-              : uiText("webTask:task_and_history")
-        }}
-        eyebrow={`${uiText(runLabels[r.state])} · ${r.settings.cefr_level} / ${r.settings.english_variant}`}
-        title={
-          r.state === "completed"
-            ? uiText("webTask:batch_completed")
-            : choiceTask && next && !choice
-              ? uiText("webTask:chinese_definition_spelling")
+    <PageShell size={focused ? "lg" : "md"}>
+      {!focused && (
+        <PageHeader
+          back={{
+            href: taskHref,
+            label:
+              r.state === "invalidated"
+                ? uiText("webTask:back_to_task_to_restart")
+                : uiText("webTask:task_and_history")
+          }}
+          eyebrow={`${uiText(runLabels[r.state])} · ${r.settings.cefr_level} / ${r.settings.english_variant}`}
+          title={
+            r.state === "completed"
+              ? uiText("webTask:batch_completed")
               : uiText(questionTypeLabel(r.question_type))
-        }
-        description={
-          <>
-            {r.practice_mode
-              ? uiText(
-                  "webTask:up_to_30_questions_including_retries_per_practice_an_incorrect_question"
-                )
-              : uiText("webTask:completion_counts_valid_answers")}
-            {choice &&
-              uiText(
-                "webTask:choose_an_english_option_and_submit_multiple_choice_results_do_not_affec"
+          }
+          description={
+            <>
+              {r.practice_mode
+                ? uiText(
+                    "webTask:up_to_30_questions_including_retries_per_practice_an_incorrect_question"
+                  )
+                : uiText("webTask:completion_counts_valid_answers")}
+              {deadline && (
+                <>
+                  {uiText("webTask:deadline")}
+                  {deadline}
+                  {uiText("webTask:beijing_time")}
+                </>
               )}
-            {choiceTask &&
-              next &&
-              !choice &&
-              uiText(
-                "webTask:no_suitable_multiple_choice_options_for_this_question_it_has_switched_to"
-              )}
-            {r.expires_at && (
-              <>
-                {uiText("webTask:deadline")}
-                {new Date(r.expires_at).toLocaleString(locale, {
-                  timeZone: "Asia/Shanghai"
-                })}
-                {uiText("webTask:beijing_time")}
-              </>
-            )}
-          </>
-        }
-      />
+            </>
+          }
+        />
+      )}
       <div className="space-y-6">
         {r.state === "completed" && includesSpelling && (
           <Link className={buttonClass} href="/student/review">
             {uiText("webTask:view_consolidation_and_review_schedule")}
           </Link>
         )}
-        {r.task_type === "daily" &&
-          plan.data?.current_cycle &&
-          !r.practice_mode && (
-            <div className="rounded-2xl bg-muted/70 p-4 text-sm">
-              <p>
-                {uiText("webTask:task_cycle_v0_v1_v2_covered_v3_unavailable", {
-                  v0: plan.data.current_cycle.cycle_number,
-                  v1: plan.data.current_cycle.covered_count,
-                  v2: plan.data.current_cycle.total_count,
-                  v3: plan.data.current_cycle.blocked_count
-                })}
-              </p>
-              {r.task_type === "daily" && (
-                <p>
-                  {uiText(
-                    "webTask:today_s_batch_and_cycle_coverage_are_tracked_separately_partial_valid_an"
-                  )}
-                </p>
-              )}
-            </div>
-          )}
         <div className="glass rounded-3xl p-2">
-          <div className="space-y-8 rounded-[20px] bg-surface/70 px-6 py-8 sm:px-10 sm:py-10">
-            <div className="space-y-3">
-              <ProgressBar
-                value={r.answered_count}
-                max={r.target_count}
-                label={
-                  r.practice_mode
-                    ? uiText("webTask:progress_this_practice")
-                    : uiText("webTask:progress_this_round")
-                }
-              />
-              <div className="flex flex-wrap justify-between gap-2 text-sm tabular-nums text-foreground-muted">
-                <p>
-                  {uiText("webTask:answered_v0_v1_correct_v2", {
-                    v0: r.answered_count,
-                    v1: r.target_count,
-                    v2: r.correct_count
-                  })}
-                  {r.practice_mode &&
-                    r.state === "active" &&
-                    uiText("webTask:up_to_30_questions_this_practice")}
-                </p>
-                <p className="font-medium text-foreground">
-                  {uiText("webTask:accuracy")}{" "}
-                  {r.answered_count
-                    ? Math.round((r.correct_count / r.answered_count) * 100)
-                    : 0}
-                  %
-                </p>
+          <div
+            className={cn(
+              "space-y-6 rounded-[20px] bg-surface/80",
+              focused
+                ? "px-4 pb-6 pt-3 sm:px-10 sm:pb-8 sm:pt-4"
+                : "px-6 py-8 sm:px-10 sm:py-10"
+            )}
+          >
+            {focused && next && (
+              <header className="space-y-2">
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                  <p className="col-start-2 whitespace-nowrap text-sm tabular-nums text-foreground-muted">
+                    <span className="font-semibold text-foreground">
+                      {next.position + 1}
+                    </span>
+                    {" / "}
+                    {r.target_count}
+                  </p>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="compact"
+                    className="justify-self-end whitespace-nowrap text-foreground-muted"
+                  >
+                    <Link href={taskHref}>
+                      <X className="size-4" aria-hidden />
+                      {uiText("webTask:exit_practice")}
+                    </Link>
+                  </Button>
+                </div>
+                <ProgressBar
+                  value={r.answered_count}
+                  max={r.target_count}
+                  label={uiText(
+                    r.practice_mode
+                      ? "webTask:progress_this_practice"
+                      : "webTask:progress_this_round"
+                  )}
+                />
+              </header>
+            )}
+            {!focused && (
+              <div className="space-y-3">
+                <ProgressBar
+                  value={r.answered_count}
+                  max={r.target_count}
+                  label={
+                    r.practice_mode
+                      ? uiText("webTask:progress_this_practice")
+                      : uiText("webTask:progress_this_round")
+                  }
+                />
+                <div className="flex flex-wrap justify-between gap-2 text-sm tabular-nums text-foreground-muted">
+                  <p>
+                    {uiText("webTask:answered_v0_v1_correct_v2", {
+                      v0: r.answered_count,
+                      v1: r.target_count,
+                      v2: r.correct_count
+                    })}
+                    {r.practice_mode &&
+                      r.state === "active" &&
+                      uiText("webTask:up_to_30_questions_this_practice")}
+                  </p>
+                  <p className="font-medium text-foreground">
+                    {uiText("webTask:accuracy")}{" "}
+                    {r.answered_count
+                      ? Math.round((r.correct_count / r.answered_count) * 100)
+                      : 0}
+                    %
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
             {r.state === "active" && next ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   void submit();
                 }}
-                className="space-y-6 text-center"
+                className="mx-auto flex w-full max-w-3xl flex-col gap-6 sm:min-h-[440px] sm:gap-8"
               >
-                <div>
-                  <h2 className="mx-auto max-w-xl text-balance">
-                    <span className="block text-xs font-medium tracking-[0.2em] text-foreground-muted">
-                      {uiText("webTask:question_v0", { v0: next.position + 1 })}
-                      {next.practice_kind === "retry"
-                        ? uiText("webTask:retry_incorrect_answer")
-                        : next.practice_kind === "review"
-                          ? uiText("webTask:due_review")
-                          : ""}
-                      {next.prompt?.part_of_speech &&
-                        ` · ${next.prompt.part_of_speech}`}
-                    </span>
-                    <span className="mt-4 block text-2xl font-bold leading-snug tracking-tight text-foreground sm:text-[32px]">
-                      {next.prompt?.definition}
-                    </span>
-                  </h2>
-                  <div
-                    className="mx-auto mt-5 h-1 w-10 rounded-full bg-primary"
-                    aria-hidden
-                  />
+                <div className="flex flex-1 flex-col justify-center gap-3 py-3 sm:py-8">
+                  {next.practice_kind && (
+                    <p className="text-sm font-medium text-foreground-muted">
+                      {uiText(
+                        next.practice_kind === "retry"
+                          ? "webTask:retry_incorrect_answer"
+                          : "webTask:due_review"
+                      )}
+                    </p>
+                  )}
+                  <p className="text-sm font-medium text-foreground-muted">
+                    {uiText(
+                      meaningChoice
+                        ? "webTask:choose_correct_meaning"
+                        : choice
+                          ? "webTask:choose_an_english_answer"
+                          : "webTask:read_chinese_write_english"
+                    )}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h1
+                      key={next.id}
+                      className={cn(
+                        "min-w-0 wrap-anywhere font-bold leading-tight tracking-tight text-foreground",
+                        meaningChoice
+                          ? "font-[family-name:var(--tsz-font-words)] text-4xl sm:text-5xl"
+                          : "text-2xl sm:text-[34px]"
+                      )}
+                    >
+                      <span className="sr-only">
+                        {uiText("webTask:question_v0", {
+                          v0: next.position + 1
+                        })}{" "}
+                      </span>
+                      {meaningChoice?.spelling ?? next.prompt?.definition}
+                    </h1>
+                    {meaningChoice ? (
+                      <LearningAnswerAudio
+                        runId={id}
+                        questionId={next.id}
+                        userId={userId}
+                        available={next.content_available}
+                        accent={accent}
+                        prompt
+                      />
+                    ) : (
+                      next.prompt?.part_of_speech && (
+                        <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground-muted">
+                          {next.prompt.part_of_speech}
+                        </span>
+                      )
+                    )}
+                  </div>
+                  {choiceTask && !choice && (
+                    <p className={hintText}>
+                      {uiText(
+                        "webTask:no_suitable_multiple_choice_options_for_this_question_it_has_switched_to"
+                      )}
+                    </p>
+                  )}
                 </div>
                 {choice ? (
                   <ChoiceAnswerField
@@ -1064,41 +1141,52 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     }
                   />
                 ) : (
-                  <input
-                    className="mx-auto block min-h-14 w-full max-w-md rounded-full border border-border bg-surface px-6 text-center text-xl font-medium tracking-wide text-foreground transition-shadow placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-foreground-subtle focus-visible:border-primary/50 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-primary/15 disabled:opacity-50"
-                    aria-label={uiText("webTask:english_spelling")}
-                    placeholder={uiText("webTask:enter_the_english_spelling")}
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    maxLength={200}
-                    value={answer}
-                    disabled={busy || uncertain}
-                    onChange={(e) =>
-                      setDraft({ questionId: next.id, value: e.target.value })
-                    }
-                  />
-                )}
-                {r.practice_mode && !uncertain && (
-                  <button
-                    type="button"
-                    className={buttonClass}
-                    disabled={busy || recognizingAnswer}
-                    onClick={() => void submit(true)}
-                  >
-                    {uiText("webTask:not_sure")}
-                  </button>
+                  <div className="space-y-3">
+                    <label
+                      htmlFor="practice-spelling-answer"
+                      className="block px-1 text-sm font-medium text-foreground-muted"
+                    >
+                      {uiText("webTask:practice_answer")}
+                    </label>
+                    <Input
+                      id="practice-spelling-answer"
+                      className="font-[family-name:var(--tsz-font-words)] min-h-20 rounded-2xl px-4 text-lg sm:px-6 sm:text-2xl"
+                      aria-label={uiText("webTask:english_spelling")}
+                      placeholder={uiText("webTask:enter_the_english_spelling")}
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      maxLength={200}
+                      value={answer}
+                      disabled={busy || uncertain}
+                      onChange={(e) =>
+                        setDraft({ questionId: next.id, value: e.target.value })
+                      }
+                    />
+                  </div>
                 )}
                 {!uncertain && (
-                  <button
-                    className={`${primaryButtonClass} min-w-40`}
-                    disabled={busy || recognizingAnswer || !answer.trim()}
-                    type="submit"
-                  >
-                    {busy
-                      ? uiText("webTask:submitting")
-                      : uiText("webTask:submit_answer")}
-                  </button>
+                  <div className="flex flex-wrap justify-end gap-2 border-t border-border/60 pt-4 sm:pt-5">
+                    {r.practice_mode && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={busy || recognizingAnswer}
+                        onClick={() => void submit(true)}
+                      >
+                        {uiText("webTask:not_sure")}
+                      </Button>
+                    )}
+                    <Button
+                      className="min-w-28"
+                      disabled={busy || recognizingAnswer || !answer.trim()}
+                      type="submit"
+                    >
+                      {busy
+                        ? uiText("webTask:submitting")
+                        : uiText("webTask:submit_answer")}
+                    </Button>
+                  </div>
                 )}
               </form>
             ) : (
@@ -1192,6 +1280,43 @@ function Practice({ userId, id }: { userId: string; id: string }) {
             )}
           </div>
         </div>
+        {r.task_type === "daily" &&
+          plan.data?.current_cycle &&
+          !r.practice_mode && (
+            <div className="rounded-2xl bg-muted/70 p-4 text-sm">
+              <p>
+                {uiText("webTask:task_cycle_v0_v1_v2_covered_v3_unavailable", {
+                  v0: plan.data.current_cycle.cycle_number,
+                  v1: plan.data.current_cycle.covered_count,
+                  v2: plan.data.current_cycle.total_count,
+                  v3: plan.data.current_cycle.blocked_count
+                })}
+              </p>
+              {r.task_type === "daily" && (
+                <p>
+                  {uiText(
+                    "webTask:today_s_batch_and_cycle_coverage_are_tracked_separately_partial_valid_an"
+                  )}
+                </p>
+              )}
+            </div>
+          )}
+        {focused && r.answered_count > 0 && (
+          <p className="px-1 text-sm tabular-nums text-foreground-muted">
+            {uiText("webTask:answered_v0_v1_correct_v2", {
+              v0: r.answered_count,
+              v1: r.target_count,
+              v2: r.correct_count
+            })}
+          </p>
+        )}
+        {focused && deadline && (
+          <p className="px-1 text-xs text-foreground-muted">
+            {uiText("webTask:deadline")}
+            {deadline}
+            {uiText("webTask:beijing_time")}
+          </p>
+        )}
         {r.task_type === "daily" && r.business_day && (
           <LearningRewardSummary
             key={`${userId}:${r.business_day}`}
@@ -1228,7 +1353,8 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     <span className="mr-2 tabular-nums text-foreground-muted">
                       {q.position + 1}.
                     </span>
-                    {q.prompt?.definition ??
+                    {q.meaning_choice?.spelling ??
+                      q.prompt?.definition ??
                       uiText(
                         "webTask:source_content_is_currently_inaccessible"
                       )}
@@ -1249,15 +1375,18 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                   <p className="mt-2 text-xs leading-5 text-foreground-muted">
                     {uiText("webTask:your_answer")}
                     <span className="font-medium text-foreground">
-                      {q.options
-                        ? (q.options?.find(
-                            (option) =>
-                              option.option_id === q.feedback?.submitted_answer
-                          )?.spelling ?? q.feedback.submitted_answer)
-                        : q.feedback.submitted_answer}
+                      {q.meaning_choice?.options.find(
+                        (option) =>
+                          option.option_id === q.feedback?.submitted_answer
+                      )?.definition ??
+                        q.options?.find(
+                          (option) =>
+                            option.option_id === q.feedback?.submitted_answer
+                        )?.spelling ??
+                        q.feedback.submitted_answer}
                     </span>
                     <span className="mx-2">·</span>
-                    {q.options
+                    {q.options || q.meaning_choice
                       ? uiText("webTask:correct_answer")
                       : uiText("webTask:accepted_spellings")}
                     {q.feedback.accepted_answers.join(" / ")}
@@ -1269,7 +1398,7 @@ function Practice({ userId, id }: { userId: string; id: string }) {
                     questionId={q.id}
                     userId={userId}
                     available={q.content_available}
-                    accent={r.settings.english_variant === "AmE" ? "us" : "uk"}
+                    accent={accent}
                   />
                 )}
                 {q.feedback?.explanation && (

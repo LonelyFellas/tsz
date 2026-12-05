@@ -7,19 +7,22 @@ import { webTask } from "@/i18n/messages/task";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/request";
 import { AudioButton } from "@/features/audio/AudioButton";
+import { cn } from "@tsz/ui/lib/cn";
 
 export function LearningAnswerAudio({
   runId,
   questionId,
   userId,
   available,
-  accent
+  accent,
+  prompt = false
 }: {
   runId: string;
   questionId: string;
   userId: string;
   available: boolean;
   accent: "uk" | "us";
+  prompt?: boolean;
 }) {
   const uiText = useWebText(webTask);
   const audio = useQuery({
@@ -31,7 +34,12 @@ export function LearningAnswerAudio({
       api.learning.audio(runId, questionId, accent, { signal })
   });
   return (
-    <div className="mt-2 flex min-h-11 items-center gap-2 text-xs text-foreground-muted">
+    <div
+      className={cn(
+        "flex min-h-11 items-center gap-2 text-xs text-foreground-muted",
+        !prompt && "mt-2"
+      )}
+    >
       {available && audio.isPending ? (
         uiText("webTask:loading_final_audio")
       ) : !available || !audio.data?.audio ? (
@@ -53,14 +61,20 @@ export function LearningAnswerAudio({
         </span>
       ) : (
         <>
-          <span>
-            {accent === "uk"
-              ? uiText("webTask:british")
-              : uiText("webTask:american")}
-            {uiText("webTask:pronunciation")}
-          </span>
+          {!prompt && (
+            <span>
+              {accent === "uk"
+                ? uiText("webTask:british")
+                : uiText("webTask:american")}
+              {uiText("webTask:pronunciation")}
+            </span>
+          )}
           <AudioButton
-            label={uiText("webTask:play_answer_pronunciation")}
+            label={uiText(
+              prompt
+                ? "webTask:play_word_pronunciation"
+                : "webTask:play_answer_pronunciation"
+            )}
             resourceKey={`learning:${runId}:${questionId}:${accent}`}
             sign={async (signal) => {
               const result = await api.learning.audio(

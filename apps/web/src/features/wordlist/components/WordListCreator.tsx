@@ -54,7 +54,7 @@ import {
   type WordlistSave,
   type WordlistSaveRow as Row
 } from "../pending-save";
-import { formatCoins, wordlistAudioWord } from "@tsz/shared";
+import { formatCoins, randomUuid, wordlistAudioWord } from "@tsz/shared";
 import { Button, Input, FormField } from "@tsz/ui/components";
 import { cn } from "@tsz/ui/lib/cn";
 import { ArrowLeft, Plus, Pencil } from "lucide-react";
@@ -89,7 +89,7 @@ type RowField = "word" | "definition" | "author-note" | "private-note";
 const rowKey = (row: Row) => row.entryId ?? row.itemId!;
 const itemKey = (item: MyWordlistItem) => item.item_id ?? item.entry_id!;
 const emptyRow = (): Row => ({
-  id: crypto.randomUUID(),
+  id: randomUuid(),
   entryId: null,
   text: "",
   note: ""
@@ -227,7 +227,7 @@ function Editor({
               entry_id
             }))
           ).map((item) => ({
-            id: crypto.randomUUID(),
+            id: randomUuid(),
             entryId: item.entry_id ?? null,
             itemId: item.item_id,
             customWord: "custom_word" in item ? item.custom_word : undefined
@@ -269,7 +269,7 @@ function Editor({
   const locked =
     initial?.wordlist.state === "published" ||
     initial?.wordlist.state === "pending";
-  const [session] = useState(() => crypto.randomUUID());
+  const [session] = useState(randomUuid);
   const [filter, setFilter] = useState("");
   const [errorRow, setErrorRow] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<RowField>("word");
@@ -598,7 +598,7 @@ function Editor({
         );
       const body: UpdateWordlist = {
         ...(audioGeneration || audio.isSuccess
-          ? { idempotency_key: crypto.randomUUID() }
+          ? { idempotency_key: randomUuid() }
           : {}),
         ...(audioGeneration ? { audio_generation: audioGeneration } : {}),
         expected_revision: initial.wordlist.revision,
@@ -649,7 +649,7 @@ function Editor({
         kind: "create",
         body: {
           ...(audioGeneration ? { audio_generation: audioGeneration } : {}),
-          idempotency_key: crypto.randomUUID(),
+          idempotency_key: randomUuid(),
           ...(folderId ? { folder_id: folderId } : {}),
           name,
           items: rows.map((r) => ({
@@ -858,9 +858,9 @@ function Editor({
             setRows((current) => [
               ...(replaceEmpty ? [] : current),
               ...words.map(({ candidate, customWord, authorNote }) => ({
-                id: crypto.randomUUID(),
+                id: randomUuid(),
                 entryId: candidate?.entry_id ?? null,
-                itemId: customWord ? crypto.randomUUID() : undefined,
+                itemId: customWord ? randomUuid() : undefined,
                 text: candidate?.label ?? customWord?.word,
                 customWord,
                 candidate,
@@ -1544,7 +1544,7 @@ function WordRow({
               disabled={locked}
               onClick={() => {
                 change({
-                  itemId: crypto.randomUUID(),
+                  itemId: randomUuid(),
                   noteRevision: 1,
                   customWord: { word: text, definition: "" }
                 });

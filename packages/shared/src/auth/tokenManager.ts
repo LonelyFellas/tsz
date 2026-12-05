@@ -1,4 +1,5 @@
 import { HttpError, createRequestDeadline } from "@tsz/api-client";
+import { randomUuid } from "../random-uuid";
 
 export class RefreshUnconfirmedError extends Error {
   constructor() {
@@ -364,7 +365,7 @@ export function createTokenManager({
         /* 使用当前请求键。 */
       }
       const recovering = Boolean(stored || requestId);
-      requestId = stored || requestId || crypto.randomUUID();
+      requestId = stored || requestId || randomUuid();
       if (recovering || currentOnly) {
         const capability = await fetch(`${baseUrl}/auth/refresh`, {
           method: "HEAD",

@@ -395,9 +395,9 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     my_learning: ["我的学习", "我的學習", "My learning"],
     my_learning_tasks: ["我的学习任务", "我的學習任務", "My learning tasks"],
     read_chinese_definitions_and_practise_spelling_or_choosing_english_answe: [
-      "看中文释义，练习拼写或选择英文。每题有效作答后计入进度，正确率单独统计。每日北京时间 04:00 换日。",
-      "看中文釋義，練習拼寫或選擇英文。每題有效作答後計入進度，正確率單獨統計。每日北京時間 04:00 換日。",
-      "Read Chinese definitions and practise spelling or choosing English answers. Valid answers count towards progress; accuracy is tracked separately. The business day changes at 04:00 Beijing time."
+      "练习拼写或单选。每题有效作答后计入进度，正确率单独统计。每日北京时间 04:00 换日。",
+      "練習拼寫或單選。每題有效作答後計入進度，正確率單獨統計。每日北京時間 04:00 換日。",
+      "Practise spelling or answering single-choice questions. Valid answers count towards progress; accuracy is tracked separately. The business day changes at 04:00 Beijing time."
     ],
     create_task: ["创建任务", "建立任務", "Create task"],
     task_status: ["任务状态", "任務狀態", "Task status"],
@@ -831,6 +831,38 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     question_types: ["题型", "題型", "Question types"],
     select_one_or_more: ["可多选", "可多選", "Select one or more"],
     multiple_choice: ["单选", "單選", "Multiple choice"],
+    read_english_choose_chinese: [
+      "看英文，选中文释义",
+      "看英文，選中文釋義",
+      "Read English, choose the Chinese meaning"
+    ],
+    choose_correct_meaning: [
+      "请选择正确词义",
+      "請選擇正確詞義",
+      "Choose the correct meaning"
+    ],
+    english_meaning_choice: [
+      "英文词义单选",
+      "英文詞義單選",
+      "English meaning choice"
+    ],
+    english_meaning_choice_and_spelling: [
+      "英文词义单选与拼写",
+      "英文詞義單選與拼寫",
+      "English meaning choice and spelling"
+    ],
+    exit_practice: ["退出练习", "退出練習", "Exit practice"],
+    play_word_pronunciation: [
+      "播放单词发音",
+      "播放單詞發音",
+      "Play word pronunciation"
+    ],
+    write_answer_here: [
+      "在这里书写答案",
+      "在這裡書寫答案",
+      "Write your answer here"
+    ],
+    practice_answer: ["你的答案", "你的答案", "Your answer"],
     read_chinese_choose_english: [
       "看中文，选英文",
       "看中文，選英文",
@@ -1214,7 +1246,7 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
       "Original question mode · Existing task and history behavior is preserved.",
     cancelled: "Canceled",
     read_chinese_definitions_and_practise_spelling_or_choosing_english_answe:
-      "Read Chinese definitions and practice spelling or choosing English answers. Valid answers count towards progress; accuracy is tracked separately. The business day changes at 04:00 Beijing time.",
+      "Practice spelling or answering single-choice questions. Valid answers count towards progress; accuracy is tracked separately. The business day changes at 04:00 Beijing time.",
     practice_completed_correct_words_await_confirmation_on_later_days_unfini:
       "Practice completed. Correct words await confirmation on later days; unfinished retries are prioritized in later reviews.",
     check_unavailable_content_and_confirm_you_will_practise_only_available_c:
