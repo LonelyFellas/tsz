@@ -151,14 +151,19 @@ describe("createAdminAuthRuntime · 401 拦截器与 realm 隔离", () => {
       baseUrl: "/api/v1/admin",
       reauthenticateInPlace: true
     });
+    const profile = {
+      ...PROFILE_BODY,
+      role: "admin" as const,
+      preferences: { dialect: "uk" as const }
+    };
     rt.tokens.setAccessToken("at-1");
-    rt.store.getState().setProfile(PROFILE_BODY);
+    rt.store.getState().setProfile(profile);
     await expect(rt.api.profile()).rejects.toMatchObject({ status: 401 });
     await rt.restoreSession();
     expect(rt.tokens.getToken()).toBeUndefined();
     expect(rt.store.getState()).toMatchObject({
       reauthenticationRequired: true,
-      profile: PROFILE_BODY
+      profile
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
