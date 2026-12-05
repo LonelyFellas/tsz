@@ -26,9 +26,9 @@ export const webTask = /* @__PURE__ */ defineWebMessages(
     handwriting_recognize: ["识别笔迹", "辨識筆跡", "Recognize handwriting"],
     handwriting_recognizing: ["识别中…", "辨識中…", "Recognizing…"],
     handwriting_cloud: [
-      "笔迹将发送至 MyScript 识别。",
-      "筆跡將傳送至 MyScript 辨識。",
-      "Handwriting is sent to MyScript for recognition."
+      "笔迹会发送至服务器识别，可能由 MyScript 处理。",
+      "筆跡會傳送至伺服器辨識，可能由 MyScript 處理。",
+      "Handwriting is sent to the server for recognition and may be processed by MyScript."
     ],
     handwriting_empty_result: [
       "没看清笔迹，请重写或使用键盘。",
